@@ -1,0 +1,10 @@
+# Audit 29. 11. 2026: zdrojové a vývojárske súbory nie sú pre web (hra beží zo zbaleného assets/).
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^(src|tools|docs|node_modules|server)(/|$) - [F,L]
+</IfModule>
+<FilesMatch "^(package(-lock)?\.json|README\.md|LICENSE|.*\.(mjs|py|sh|md))$">
+	<IfModule mod_authz_core.c>
+		Require all denied
+	</IfModule>
+</FilesMatch>
