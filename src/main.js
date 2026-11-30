@@ -7204,7 +7204,7 @@ export function start(root, config = {}) {
 		// 0.61.3: aj pri otáčaní tága (myš, prst, šípky) – hlásenia sa vrátia 0,8 s po poslednom pohybe
 		if (aiming && game.dir !== quietDir.dir) {
 			if (quietDir.dir !== null) {
-				quietDir.until = performance.now() + 5000; // 0.61.4: hlásenia sa vrátia 5 s po poslednom pohybe tága
+				quietDir.until = performance.now() + 1000; // 0.69.4: hlásenia a chat sa vrátia 1 s po poslednom pohybe tága (predtým 5 s)
 			}
 			quietDir.dir = game.dir;
 		} else if (!aiming) {
