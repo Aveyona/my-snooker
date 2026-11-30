@@ -1644,6 +1644,8 @@ export default {
 	'🔒 Hráči': '🔒 खिलाड़ी',
 	'Len pre teba a súpera – diváci to nevidia, uloží sa k partii (Enter pošle, Tab ďalej, Esc zavrie)': 'सिर्फ़ आप और विरोधी – दर्शक नहीं देखते, मैच के साथ सहेजा जाता है (Enter भेजे, Tab आगे, Esc बंद)',
 	'len hráči': 'सिर्फ़ खिलाड़ी',
+	'Červenú si trafil, ale nie massé: zdvihni tágo aspoň na 40° (teraz {n}°).': 'लाल गेंद लगी, पर मासे नहीं: क्यू को कम से कम 40° उठाएँ (अभी {n}°)।',
+	'Červenú si trafil, ale bod na bielej nebol vľavo – posuň ho úplne doľava.': 'लाल गेंद लगी, पर सफ़ेद गेंद पर बिंदु बाईं ओर नहीं था – उसे पूरी तरह बाईं ओर ले जाएँ।',
 	'Otvoriť: {o}': 'खोलें: {o}',
 	'My Snooker  |  správy z médií': 'My Snooker  |  मीडिया से ख़बरें',
 	'Späť za tágo': 'क्यू पर वापस',

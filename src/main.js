@@ -2590,7 +2590,7 @@ export function start(root, config = {}) {
 			: _t('Nedosiahneš: ruka na rukoväti by bola {d} cm od mantinelu (najviac {m} cm). Použi nádstavec alebo predĺženie (F3).', { d: Math.round(r.d * 100), m: Math.round(r.max * 100) });
 	const doShoot = (rawPower) => {
 		if (tut) {
-			tut.onShot(rawPower);
+			tut.onShot(rawPower, { elev: curElev(), side: spin.side }); // 0.68.4: lekcia 10 massé kontroluje uhol a falšu
 		}
 		if (rackShow && rackShow.t < RS_IN + RS_GRIP + RS_LIFT + RS_HANG) {
 			ui.toast(_t('Rozhodca ešte odkladá trojuholník.'));

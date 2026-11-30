@@ -1662,6 +1662,8 @@ export default {
 	'🔒 Hráči': '🔒 Players',
 	'Len pre teba a súpera – diváci to nevidia, uloží sa k partii (Enter pošle, Tab ďalej, Esc zavrie)': 'Only you and your opponent – spectators cannot see it, saved with the match (Enter sends, Tab next, Esc closes)',
 	'len hráči': 'players only',
+	'Červenú si trafil, ale nie massé: zdvihni tágo aspoň na 40° (teraz {n}°).': 'You hit the red, but not with massé: raise the cue to at least 40° (now {n}°).',
+	'Červenú si trafil, ale bod na bielej nebol vľavo – posuň ho úplne doľava.': 'You hit the red, but the dot on the cue ball was not on the left – move it all the way left.',
 	'Otvoriť: {o}': 'Open: {o}',
 	'My Snooker  |  správy z médií': 'My Snooker  |  news from the media',
 	'Späť za tágo': 'Back to the cue',

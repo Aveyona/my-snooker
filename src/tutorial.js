@@ -589,6 +589,16 @@ export function tutorial(parent, cfg, d) {
 				why = first ? _t('Ako prvú si trafil inú guľu.') : _t('Biela netrafila žiadnu guľu.');
 			} else if (S.type === 'hit') {
 				ok = true;
+				if (L.id === 'l10' && S.id === 's2') {
+					// 0.68.4 massé: tágo zdvihnuté aspoň na 40° a úder do ľavej časti bielej
+					if ((st.elev || 0) < 40) {
+						ok = false;
+						why = _t('Červenú si trafil, ale nie massé: zdvihni tágo aspoň na 40° (teraz {n}°).', { n: Math.round(st.elev || 0) });
+					} else if ((st.side || 0) > -0.5) {
+						ok = false;
+						why = _t('Červenú si trafil, ale bod na bielej nebol vľavo – posuň ho úplne doľava.');
+					}
+				}
 			} else if (st.hit || g.physics.firstAt) {
 				const hp = g.physics.firstAt || st.hit;
 				const dx = c.x - hp.x;
@@ -642,11 +652,13 @@ export function tutorial(parent, cfg, d) {
 	};
 
 	/** Úder hráča (sila 0 až 1). */
-	api.onShot = (power) => {
+	api.onShot = (power, how = {}) => {
 		if (!api.active || !L || !st) {
 			return;
 		}
 		const S = L.scenes[si];
+		st.elev = +how.elev || 0;
+		st.side = +how.side || 0;
 		if (S.type !== 'shoot' || power * 100 >= (+S.param || 0)) {
 			st.shot = true;
 		}
