@@ -966,7 +966,7 @@ export class UI {
 	}
 
 	setMenu(kind, label) {
-		const key = kind + '|' + (label || '') + '|' + (this.opts.venue ? this.opts.venue() : '') + '|' + (this.trainingFirst ? 1 : 0) + '|' + (this.tutActive ? (this.tutActive() ? 2 : 1) : 0) + '|' + (this.installable ? 1 : 0);
+		const key = kind + '|' + (label || '') + '|' + (this.opts.venue ? this.opts.venue() : '') + '|' + (this.trainingFirst ? 1 : 0) + '|' + (this.tutActive ? (this.tutActive() ? 2 : 1) : 0) + '|' + (this.installable ? 1 : 0) + '|' + (this.opts.leagueSeek ? this.opts.leagueSeek() : ''); // 0.67.7: aj stav tlačidla Vyhľadať zápas
 		if (this.menuInst) {
 			this.menuInst.classList.toggle('mysn-hidden', !this.installable);
 			if (this.installable && !this.menuInst.firstChild) {
