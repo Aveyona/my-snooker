@@ -2582,15 +2582,15 @@ export class UI {
 		const next = { 0: 15, 15: 30, 30: 45, 45: 15 }[o.ext || 0];
 		row(6, o.ext ? `${_t('Predĺženie tága:')} ${o.ext} cm → ${next} cm` : _t('Nasadiť predĺženie tága 15 cm'), 'cueExt', true);
 		row(7, o.ext ? `${_t('Dať predĺženie dole')} (${o.ext} cm)` : _t('Dať predĺženie dole'), 'cueExtOff', !!o.ext);
-		if (o.reach) {
-			B.appendChild(h('p', 'mysn-note' + (o.reach.ok ? '' : ' mysn-warn'), esc(o.reach.text)));
-		}
-		B.appendChild(h('p', 'mysn-note', _t('Klávesy 1 až 7, Esc alebo F3 zavrie. Predĺženie ostáva nasadené, kým ho nedáš dole (7), a zhoršuje presnosť: biela náhodne uhne až o 0,03° (15 cm), 0,06° (30 cm) alebo 0,1° (45 cm), väčšinou menej, pri silnom údere viac. Krížik sa dá použiť aj pri mantineli (položí sa na rám), pavúky nie. Pavúk a trojuholník visia pod stolom (Ctrl a klik).')));
-		// 0.68.7: nový frame / nové postavenie gúľ v samostatnej časti úplne dole (kláves 8)
+		// 0.68.8: nový frame / nové postavenie gúľ v samostatnej časti pod tlačidlami, nad popismi (kláves 8)
 		if (o.rack) {
 			B.appendChild(h('p', 'mysn-note mysn-tools-sec', _t('Stôl:')));
 			row(8, o.rack, 'rackNew', true);
 		}
+		if (o.reach) {
+			B.appendChild(h('p', 'mysn-note' + (o.reach.ok ? '' : ' mysn-warn'), esc(o.reach.text)));
+		}
+		B.appendChild(h('p', 'mysn-note', _t('Klávesy 1 až 7, Esc alebo F3 zavrie. Predĺženie ostáva nasadené, kým ho nedáš dole (7), a zhoršuje presnosť: biela náhodne uhne až o 0,03° (15 cm), 0,06° (30 cm) alebo 0,1° (45 cm), väčšinou menej, pri silnom údere viac. Krížik sa dá použiť aj pri mantineli (položí sa na rám), pavúky nie. Pavúk a trojuholník visia pod stolom (Ctrl a klik).')));
 	}
 
 	/** Mapa miestností: pôdorys zhora, klik na miestnosť ukáže kartu s tlačidlami. */

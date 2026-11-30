@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.68.8', '30. 11. 2026', 'Príslušenstvo (F3): časť Stôl s Novým framom je pod posledným tlačidlom, nad popismi.' ),
 		array( '0.68.7', '30. 11. 2026', 'Príslušenstvo (F3): Nový frame / Nové postavenie gúľ je v samostatnej časti Stôl úplne dole (kláves 8).' ),
 		array( '0.68.6', '30. 11. 2026', 'Kriedovanie mimo ťahu: pred kamerou sa ukáže tágo držané šikmo ako v stoji a krieda šúcha špičku; krieda platí po skončení animácie.' ),
 		array( '0.68.5', '30. 11. 2026', 'Príslušenstvo (F3) aj mimo ťahu: nakriedovať tágo sa dá kedykoľvek pri stole (platí na ďalšie údery), predĺženie tága tiež; nádstavce len pri mierení. ✕ v okne je vpravo v riadku s nadpisom.' ),
