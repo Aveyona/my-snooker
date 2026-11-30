@@ -240,7 +240,7 @@ export function verifyMove(before, shot, m, claim) {
 	const diff = [];
 	if (claim && claim.rules) {
 		const a = st.rules, b = claim.rules;
-		for (const k of ['turn', 'on', 'brk', 'over', 'winner', 'free', 'choice']) {
+		for (const k of ['turn', 'on', 'brk', 'over', 'winner', 'free', 'choice', 'miss']) {
 			const x = a[k] === undefined || a[k] === null ? null : a[k];
 			const y = b[k] === undefined || b[k] === null ? null : b[k];
 			if (JSON.stringify(x) !== JSON.stringify(y)) diff.push(k);

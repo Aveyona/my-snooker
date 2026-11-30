@@ -607,7 +607,8 @@ function mysn_rest_settle( $req ) {
 	}
 	// po faule: stav pred faulom berie server zo svojho uloženého stavu (biela tam, odkiaľ sa strieľalo), nie od klienta
 	unset( $st['prev'] );
-	if ( isset( $st['rules']['choice'] ) && empty( $st['rules']['over'] ) && is_array( $prev ) && isset( $prev['balls'], $prev['rules'] ) && is_array( $prev['balls'] ) ) {
+	// 0.68.0: gule sa dajú vrátiť len po foul and a miss (rules.miss)
+	if ( isset( $st['rules']['choice'] ) && ! empty( $st['rules']['miss'] ) && empty( $st['rules']['over'] ) && is_array( $prev ) && isset( $prev['balls'], $prev['rules'] ) && is_array( $prev['balls'] ) ) {
 		$pb = $prev['balls'];
 		foreach ( $pb as $i => $b ) {
 			if ( isset( $b['kind'] ) && 'white' === $b['kind'] && isset( $pending['cx'], $pending['cz'] ) ) {
@@ -899,9 +900,9 @@ function mysn_rest_choice( $req ) {
 		return mysn_err( 'Chýba stav stola.' );
 	}
 	$st['rules']['scores'] = $cur['rules']['scores']; // skóre sa voľbou nemení
-	unset( $st['rules']['choice'] );
-	// gule sa vrátia pred faul podľa stavu na serveri (klient ich nemôže postaviť inak)
-	if ( isset( $cur['prev']['balls'], $cur['prev']['rules'] ) && is_array( $cur['prev']['balls'] ) ) {
+	unset( $st['rules']['choice'], $st['rules']['miss'], $st['rules']['mf'] );
+	// gule sa vrátia pred faul podľa stavu na serveri (klient ich nemôže postaviť inak), len pri foul and a miss a keď o to súper požiada
+	if ( (int) $req->get_param( 'rep' ) && ! empty( $cur['rules']['miss'] ) && isset( $cur['prev']['balls'], $cur['prev']['rules'] ) && is_array( $cur['prev']['balls'] ) ) {
 		$scores                = $st['rules']['scores'];
 		$st['balls']           = $cur['prev']['balls'];
 		$st['inHand']          = ! empty( $cur['prev']['inHand'] );
@@ -909,7 +910,10 @@ function mysn_rest_choice( $req ) {
 		$st['rules']['scores'] = $scores;
 		$st['rules']['turn']   = $off;
 		$st['rules']['brk']    = 0;
-		unset( $st['rules']['choice'] );
+		unset( $st['rules']['choice'], $st['rules']['miss'], $st['rules']['mf'] );
+		if ( isset( $cur['rules']['mf'] ) && is_array( $cur['rules']['mf'] ) ) {
+			$st['rules']['mf'] = $cur['rules']['mf']; // počet miss pri voľnej ceste na plný zásah pokračuje
+		}
 	}
 	unset( $st['prev'] );
 	if ( isset( $cur['conduct'] ) ) {

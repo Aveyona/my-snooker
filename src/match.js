@@ -10,7 +10,7 @@ import { takeShotData } from './integrity.js';
 import { _t, _pts } from './i18n.js';
 import { Training } from './training.js';
 import { createRack, snapshot, restore, strike, R } from './physics.js';
-import { evaluate, onLabel, newFrame, VALUE, snookered, remaining } from './rules.js';
+import { evaluate, onLabel, newFrame, VALUE, snookered, remaining, fullBall } from './rules.js';
 
 const SOLO_KEY = 'mySnookerSolo';
 
@@ -132,7 +132,7 @@ export class Game extends Training {
 		const pots = this.lastPots.map((b) => b.kind);
 		const reds = this.balls.filter((b) => b.kind === 'red' && b.on).length;
 		const fc = this.physics.firstContact;
-		const res = evaluate(so.rules, { first: fc ? fc.kind : null, pots, reds });
+		const res = evaluate(so.rules, { first: fc ? fc.kind : null, pots, reds, noMiss: true }); // hra o skóre: bez miss
 		for (const k of res.respot) {
 			const b = this.balls.find((x) => x.kind === k);
 			if (b) {
@@ -390,7 +390,8 @@ export class Game extends Training {
 		const pots = this.lastPots.map((b) => b.kind);
 		const reds = this.balls.filter((b) => b.kind === 'red' && b.on).length;
 		const fc = this.physics.firstContact;
-		const res = m.training ? this.judgeTraining(m, pots, reds) : evaluate(m.rules, { first: fc ? fc.kind : null, pots, reds });
+		const before = this.history.length ? this.history[this.history.length - 1].snap : null;
+		const res = m.training ? this.judgeTraining(m, pots, reds) : evaluate(m.rules, { first: fc ? fc.kind : null, pots, reds, full: this.fullBefore(before, m.rules) });
 		for (const k of res.respot) {
 			const b = this.balls.find((x) => x.kind === k);
 			if (b) {
@@ -417,9 +418,8 @@ export class Game extends Training {
 		if (choice) {
 			res.state.choice = m.me;
 		}
-		// stav pred faulom: keď súper pošle faulujúceho hrať znova, gule sa vrátia sem (biela tam, odkiaľ sa hralo)
-		const before = this.history.length ? this.history[this.history.length - 1].snap : null;
-		const prev = choice && before ? { balls: before, rules: prevRules(m.rules), inHand: !!m.inHand } : undefined;
+		// stav pred faulom: pri foul and a miss môže súper vrátiť gule sem (biela tam, odkiaľ sa hralo)
+		const prev = choice && res.miss && before ? { balls: before, rules: prevRules(m.rules), inHand: !!m.inHand } : undefined;
 		const fr = this.frameEnd(res.state);
 		const st = {
 			balls: snapshot(this.balls),
@@ -429,7 +429,7 @@ export class Game extends Training {
 			msg:
 				`${names[m.me]}: ${res.msg}` +
 				(res.state.over ? _t(' Koniec partie, víťaz: {n}.', { n: names[res.state.winner] }) : res.state.turn !== m.me ? _t(' Na rade je {n}.', { n: names[res.state.turn] }) : '') +
-				(choice ? _t(' {n} rozhodne: hrá sám, alebo pošle súpera hrať znova.', { n: names[res.state.turn] }) : ''),
+				(choice ? (res.miss ? _t(' {n} rozhodne: hrá sám, pošle súpera hrať znova, alebo vráti gule a súper hrá znova.', { n: names[res.state.turn] }) : _t(' {n} rozhodne: hrá sám, alebo pošle súpera hrať znova.', { n: names[res.state.turn] })) : ''),
 			last: { by: m.me, points: res.points, foul: res.foul, penalty: res.penalty, brk: res.state.brk },
 			prev,
 			// najvyššia séria každého hráča v partii (do ligy)
@@ -440,7 +440,7 @@ export class Game extends Training {
 			})(),
 		};
 		// hlásenie rozhodcu (všetci klienti ho dostanú so stavom): faul a body, voľná guľa, koniec framu a zápasu
-		st.call = { foul: res.foul ? res.penalty : 0, free: !!res.state.free && !res.state.over, frame: !!fr, over: !!res.state.over };
+		st.call = { foul: res.foul ? res.penalty : 0, miss: res.miss ? 1 : 0, free: !!res.state.free && !res.state.over, frame: !!fr, over: !!res.state.over };
 		// hlas rozhodcu (0.12.0): body v sérii, remíza (čierna späť), frame ball a potrebné snookery hráča na rade
 		if (!res.foul && res.points > 0 && !m.training) {
 			st.call.brk = res.state.turn === m.me ? res.state.brk : m.rules.brk + res.points;
@@ -522,11 +522,27 @@ export class Game extends Training {
 		return { rules: nr, frames: { ...f, won, n } };
 	}
 
+	/** 0.68.0: mal strelec pred úderom voľnú cestu na plný zásah gule na rade? (snap = gule pred úderom) */
+	fullBefore(snap, rules) {
+		if (!snap || !rules) {
+			return false;
+		}
+		const cue = snap.find((b) => b.kind === 'white' && b.on);
+		if (!cue) {
+			return false;
+		}
+		const on = rules.on;
+		const ok = (k) => (on === 'red' ? k === 'red' : on === 'colour' ? k !== 'red' && k !== 'white' : k === on);
+		const targets = snap.filter((b) => b.on && ok(b.kind));
+		const others = snap.filter((b) => b.on && b !== cue);
+		return fullBall(cue, targets, others, R);
+	}
+
 	/**
 	 * Voľba po súperovom faule (som na rade a choice je súperova strana): again = pošlem súpera hrať znova
 	 * z miesta, kde gule ostali (bez voľnej gule). Vráti nový stav { st, seq } na odoslanie; inak len skryje voľbu.
 	 */
-	foulChoice(again) {
+	foulChoice(again, rep = false) {
 		const m = this.match;
 		if (!m || !m.rules || m.rules.choice === undefined || m.rules.choice === null || m.turn !== m.me) {
 			return null;
@@ -539,9 +555,15 @@ export class Game extends Training {
 		const off = m.rules.choice;
 		const names = m.players.map((p) => p.name);
 		// gule sa vrátia, ako boli pred faulom (biela tam, odkiaľ faulujúci hral); body za faul ostávajú
-		const pv = m.prev && Array.isArray(m.prev.balls) ? m.prev : null;
+		// 0.68.0: gule sa vracajú len pri foul and a miss a len keď o to súper požiada (rep)
+		const pv = rep && m.rules.miss && m.prev && Array.isArray(m.prev.balls) ? m.prev : null;
 		const rules = pv ? { ...pv.rules, scores: [...m.rules.scores], turn: off, brk: 0 } : { ...m.rules, scores: [...m.rules.scores], turn: off, free: false, brk: 0 };
 		delete rules.choice;
+		delete rules.miss;
+		delete rules.mf;
+		if (pv && m.rules.mf) {
+			rules.mf = { ...m.rules.mf }; // počet miss pri voľnej ceste na plný zásah sa počíta ďalej
+		}
 		const st = {
 			balls: pv ? pv.balls.map((b) => ({ ...b })) : snapshot(this.balls),
 			rules,
@@ -554,7 +576,7 @@ export class Game extends Training {
 		};
 		const seq = m.seq + 1;
 		this.applyState(st, seq);
-		return { st, seq };
+		return { st, seq, rep: !!pv };
 	}
 
 	/** Čaká sa na moju voľbu po súperovom faule (ukazuje sa okno Hrám ja / Nech hrá súper). */
@@ -592,7 +614,7 @@ export class Game extends Training {
 		const m = this.match;
 		const off = m.rules.turn;
 		const reds = this.balls.filter((b) => b.kind === 'red' && b.on).length;
-		const res = evaluate({ ...m.rules, free: false }, { first: null, pots: [], reds });
+		const res = evaluate({ ...m.rules, free: false }, { first: null, pots: [], reds, noMiss: true });
 		const why = res.msg.replace(_t('Biela netrafila žiadnu guľu.'), _t('Čas na úder vypršal.'));
 		const names = m.players.map((p) => p.name);
 		delete res.state.choice;

@@ -1,6 +1,6 @@
 // Testy pravidiel snookeru: node src/rules.test.mjs
 import assert from 'node:assert/strict';
-import { newFrame, evaluate, remaining, snookered } from './rules.js';
+import { newFrame, evaluate, remaining, snookered, fullBall } from './rules.js';
 
 let n = 0;
 const t = (name, fn) => {
@@ -142,5 +142,41 @@ t('zasnookrovaný: guľa priamo pred bielou', () => {
 	assert.equal(snookered({ x: 0, z: 0 }, [{ x: 1, z: 0 }], [{ x: 0.5, z: 0.3 }], R), false);
 	// zakrytý len jeden okraj stačí na snooker
 	assert.equal(snookered({ x: 0, z: 0 }, [{ x: 1, z: 0 }], [{ x: 0.5, z: 0.045 }], R), true);
+});
+t('foul and a miss: netrafená červená na začiatku', () => {
+	const r = evaluate(newFrame(), { first: null, pots: [], reds: 15 });
+	assert.equal(r.miss, true);
+	assert.equal(r.state.miss, true);
+});
+t('obyčajný faul (spadla biela po zásahu červenej) nie je miss', () => {
+	const r = evaluate(newFrame(), { first: 'red', pots: ['white'], reds: 15 });
+	assert.equal(r.foul, true);
+	assert.equal(r.miss, false);
+});
+t('miss sa nevyhlasuje, keď treba snookre (bez voľnej cesty na plný zásah)', () => {
+	const st = { ...newFrame(), on: 'pink', scores: [10, 40] };
+	const r = evaluate(st, { first: null, pots: [], reds: 0 });
+	assert.equal(r.foul, true);
+	assert.equal(r.miss, false);
+	const r2 = evaluate(st, { first: null, pots: [], reds: 0, full: true });
+	assert.equal(r2.miss, true);
+});
+t('tretí miss pri voľnej ceste na plný zásah: frame vyhráva súper', () => {
+	let st = newFrame();
+	let r = evaluate(st, { first: null, pots: [], reds: 15, full: true });
+	assert.equal(r.state.mf.n, 1);
+	st = { ...r.state, turn: 0 }; // súper vrátil gule
+	r = evaluate(st, { first: null, pots: [], reds: 15, full: true });
+	assert.equal(r.state.mf.n, 2);
+	assert.equal(r.state.over, false);
+	st = { ...r.state, turn: 0 };
+	r = evaluate(st, { first: null, pots: [], reds: 15, full: true });
+	assert.equal(r.state.over, true);
+	assert.equal(r.state.winner, 1);
+});
+t('plný zásah: voľná cesta k stredu gule', () => {
+	const R = 0.02625;
+	assert.equal(fullBall({ x: 0, z: 0 }, [{ x: 1, z: 0 }], [{ x: 0.5, z: 0.06 }], R), true);
+	assert.equal(fullBall({ x: 0, z: 0 }, [{ x: 1, z: 0 }], [{ x: 0.5, z: 0.04 }], R), false);
 });
 console.log(n, 'testov pravidiel ok');

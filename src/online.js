@@ -970,10 +970,10 @@ export class Online {
 	}
 
 	/** Po súperovom faule: again = pošlem súpera hrať znova (stav ide súperovi, divákom a na server), inak hrám sám. */
-	foulChoice(again) {
-		const r = this.game.foulChoice(again);
+	foulChoice(again, rep = false) {
+		const r = this.game.foulChoice(again, rep);
 		if (r) {
-			this.send('choice', { seq: r.seq, state: r.st });
+			this.send('choice', { seq: r.seq, state: r.st, rep: r.rep ? 1 : 0 });
 		}
 	}
 

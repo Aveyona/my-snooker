@@ -2784,26 +2784,45 @@ export class UI {
 		setTimeout(() => el.remove(), 1700);
 	}
 
-	/** Okno po súperovom faule: Hrám ja (1) alebo Nech hrá súper (2). opp = meno súpera, null = skryť. */
-	foulChoice(opp) {
+	/**
+	 * Okno po súperovom faule: 1 Hrám ja, 2 Nech hrá súper znova (z miesta, kde gule ležia), pri foul and a miss aj
+	 * 3 Vrátiť gule a nech hrá znova. opp = meno súpera, null = skryť; miss = bol to foul and a miss.
+	 */
+	foulChoice(opp, miss = false) {
 		if (!this.choiceEl) {
-			this.choiceEl = h('div', 'mysn-choice', _t('<div class="mysn-choice-t"></div><div class="mysn-choice-b"><button type="button" data-a="0">1 · Hrám ja</button><button type="button" data-a="1">2 · Nech hrá súper znova</button></div><div class="mysn-choice-n">Klikni s Ctrl alebo stlač 1 či 2. Úderom hráš sám.</div>'));
+			this.choiceEl = h('div', 'mysn-choice', '<div class="mysn-choice-t"></div><div class="mysn-choice-b"></div><div class="mysn-choice-n"></div>');
 			this.choiceEl.addEventListener('click', (e) => {
 				const b = e.target.closest('button');
 				if (b) {
-					this.opts.onAction('foulChoice', b.dataset.a === '1');
+					this.opts.onAction('foulChoice', Number(b.dataset.a));
 				}
 			});
 			this.root.appendChild(this.choiceEl);
 		}
-		const key = opp || '';
+		const key = opp ? opp + (miss ? '|m' : '') : '';
 		if (this._choice === key) {
 			return;
 		}
 		this._choice = key;
+		this.choiceMiss = !!(opp && miss);
 		this.choiceEl.style.display = opp ? '' : 'none';
 		if (opp) {
-			this.choiceEl.querySelector('.mysn-choice-t').textContent = _t('{n} spravil faul. Hráš sám (gule ostanú, ako ležia), alebo ho pošleš hrať znova (gule sa vrátia, ako boli pred faulom)?', { n: opp });
+			const bs = [_t('1 · Hrám ja'), _t('2 · Nech hrá súper znova')];
+			if (miss) {
+				bs.push(_t('3 · Vrátiť gule, nech hrá znova'));
+			}
+			const box = this.choiceEl.querySelector('.mysn-choice-b');
+			box.innerHTML = '';
+			bs.forEach((t, i) => {
+				const b = h('button', '', t);
+				b.type = 'button';
+				b.dataset.a = String(i);
+				box.appendChild(b);
+			});
+			this.choiceEl.querySelector('.mysn-choice-t').textContent = miss
+				? _t('{n}: faul a miss. Hráš sám, pošleš ho hrať znova z miesta, kde gule ležia, alebo vrátiš gule, ako boli pred faulom, a hrá znova?', { n: opp })
+				: _t('{n} spravil faul. Hráš sám, alebo ho pošleš hrať znova z miesta, kde gule ležia?', { n: opp });
+			this.choiceEl.querySelector('.mysn-choice-n').textContent = miss ? _t('Klikni s Ctrl alebo stlač 1, 2 či 3. Úderom hráš sám.') : _t('Klikni s Ctrl alebo stlač 1 či 2. Úderom hráš sám.');
 		}
 	}
 

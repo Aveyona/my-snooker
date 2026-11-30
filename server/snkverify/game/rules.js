@@ -84,6 +84,38 @@ export function snookered(cue, targets, others, R) {
 }
 
 /**
+ * Foul and a miss (0.68.0): mal hráč voľnú cestu na plný (stredový) zásah niektorej gule na rade? Cesta stredu bielej
+ * k stredu gule nesmie prejsť popri inej guli bližšie ako 2R. Body sú { x, z }.
+ */
+export function fullBall(cue, targets, others, R) {
+	for (const t of targets) {
+		// stred bielej ide po priamke k stredu gule a zastaví sa pri dotyku (2R pred jej stredom)
+		const L = Math.hypot(t.x - cue.x, t.z - cue.z) || 1e-9;
+		const k = Math.max(0, L - 2 * R) / L;
+		const dx = (t.x - cue.x) * k;
+		const dz = (t.z - cue.z) * k;
+		const L2 = dx * dx + dz * dz || 1e-9;
+		let free = true;
+		for (const o of others) {
+			if (o === t) {
+				continue;
+			}
+			const u = Math.max(0, Math.min(1, ((o.x - cue.x) * dx + (o.z - cue.z) * dz) / L2));
+			const px = cue.x + dx * u - o.x;
+			const pz = cue.z + dz * u - o.z;
+			if (px * px + pz * pz < (2 * R - 1e-4) ** 2) {
+				free = false;
+				break;
+			}
+		}
+		if (free) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
  * Vyhodnotí úder. Nominovaná farba (keď sa hrá na farbu) je prvá trafená farba.
  * Voľná guľa (state.free): prvá trafená farba môže zastúpiť guľu na rade; potopená platí ako guľa na rade
  * a vráti sa na spot.
@@ -93,6 +125,7 @@ export function evaluate(state, shot) {
 		return evaluateFree(state, shot);
 	}
 	const s = { ...state, scores: [...state.scores], free: false };
+	delete s.miss;
 	const first = shot.first || null;
 	const pots = shot.pots || [];
 	const cuePotted = pots.includes('white');
@@ -104,6 +137,7 @@ export function evaluate(state, shot) {
 	let penalty = 4;
 	const respot = [];
 	const hit = first && first !== 'white' ? first : null;
+	let missed = false; // netrafil povolenú guľu (žiadnu alebo najprv inú): možný foul and a miss
 
 	const raise = (k) => {
 		if (k && VALUE[k]) {
@@ -112,6 +146,7 @@ export function evaluate(state, shot) {
 	};
 
 	if (s.on === 'red') {
+		missed = hit !== 'red';
 		if (!hit) {
 			foul = _t('Biela netrafila žiadnu guľu.');
 		} else if (hit !== 'red') {
@@ -133,6 +168,7 @@ export function evaluate(state, shot) {
 		// ktorá spadne (aj keď ju potopí iná farba). Spadnú dve farby alebo červená: faul ako doteraz.
 		const potCols = balls.filter((k) => k !== 'red');
 		const nom = hit && hit !== 'red' ? (potCols.length === 1 ? potCols[0] : hit) : null;
+		missed = !hit || hit === 'red';
 		if (!hit) {
 			foul = _t('Biela netrafila žiadnu guľu.');
 		} else if (!nom) {
@@ -154,6 +190,7 @@ export function evaluate(state, shot) {
 	} else {
 		const on = s.on;
 		raise(on);
+		missed = hit !== on;
 		if (!hit) {
 			foul = _t('Biela netrafila žiadnu guľu.');
 		} else if (hit !== on) {
@@ -221,6 +258,7 @@ export function evaluate(state, shot) {
 				respot.push('black');
 			}
 			msg += _t(' Remíza, čierna sa vracia na spot.');
+			delete s.mf;
 			return { state: s, points, foul: !!foul, why: foul || '', penalty: foul ? penalty : 0, respot, inHand: true, msg, tie: true };
 		}
 		s.over = true;
@@ -231,12 +269,48 @@ export function evaluate(state, shot) {
 			respot.splice(i, 1);
 		}
 	}
-	return { state: s, points, foul: !!foul, why: foul || '', penalty: foul ? penalty : 0, respot, inHand: cuePotted, msg };
+	// 0.68.0 foul and a miss: netrafil povolenú guľu. Nevyhlasuje sa, keď niektorý hráč pred úderom alebo po ňom
+	// potrebuje snookre, okrem prípadu, keď mal voľnú cestu na plný zásah (shot.full) – vtedy vždy.
+	let miss = false;
+	if (foul && missed && !s.over && !shot.noMiss) {
+		const rb = remaining(state, reds + balls.filter((k) => k === 'red').length);
+		const ra = remaining(s, reds);
+		const need = Math.abs(state.scores[0] - state.scores[1]) > rb || Math.abs(s.scores[0] - s.scores[1]) > ra;
+		miss = !!shot.full || !need;
+	}
+	if (miss) {
+		s.miss = true;
+		msg = _t('Faul a miss!') + ' ' + msg;
+		if (shot.full) {
+			// voľná cesta na plný zásah: po 2. miss varovanie, po 3. prehra framu (počíta sa, kým sa gule vracajú)
+			const n = (state.mf && state.mf.p === me ? state.mf.n : 0) + 1;
+			s.mf = { p: me, n };
+			if (n >= 3) {
+				s.over = true;
+				s.on = 'done';
+				s.winner = 1 - me;
+				delete s.miss;
+				delete s.mf;
+				msg += ' ' + _t('Tretí miss pri voľnej ceste na plný zásah: frame vyhráva súper.');
+				return { state: s, points, foul: true, why: foul, penalty, respot, inHand: cuePotted, msg, miss: true, missOut: true };
+			}
+			if (n === 2) {
+				msg += ' ' + _t('Varovanie: ďalší miss pri voľnej ceste na plný zásah znamená prehru framu.');
+			}
+		} else {
+			delete s.mf;
+		}
+	} else {
+		delete s.mf;
+	}
+	return { state: s, points, foul: !!foul, why: foul || '', penalty: foul ? penalty : 0, respot, inHand: cuePotted, msg, miss };
 }
 
 /** Voľná guľa: prvá trafená farba (fb) zastupuje guľu na rade (červenú alebo farbu v poradí). */
 function evaluateFree(state, shot) {
 	const s = { ...state, scores: [...state.scores], free: false };
+	delete s.miss; // voľnú guľu trafil: nie je to miss
+	delete s.mf;
 	const fb = shot.first;
 	const pots = shot.pots || [];
 	const cuePotted = pots.includes('white');
