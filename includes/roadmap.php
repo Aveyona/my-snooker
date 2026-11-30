@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.67.6', '30. 11. 2026', 'Oprava 0.67.5: hra sa pri štarte nespustila (čierna obrazovka) – tlačidlo Vyhľadať zápas sa pýtalo na online pripojenie skôr, než existovalo.' ),
 		array( '0.67.5', '30. 11. 2026', 'Menu: pod Ligou tlačidlo Vyhľadať zápas (registrovaný hráč s vybranými tágami), počas hľadania Zrušiť vyhľadávanie; Rooms vidí len administrátor.' ),
 		array( '0.67.4', '29. 11. 2026', 'Bezpečnosť (audit): .htaccess zakáže z webu zdrojové a vývojárske súbory (src/, tools/, docs/, node_modules/, package.json, README…) – hra beží zo zbaleného assets/.' ),
 		array( '0.67.3', '26. 11. 2026', 'Zápas otvorený vo viacerých oknách toho istého hráča (aplikácia aj karta, dve karty, mobil aj PC): priame spojenie so súperom riadi len posledne otvorené okno, ostatné neposielajú ponuky ani neberú signály a ukážu upozornenie – okná si predtým navzájom prepisovali ponuky a spojenie sa nikdy neotvorilo.' ),

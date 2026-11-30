@@ -4383,7 +4383,14 @@ export function start(root, config = {}) {
 		accountUrl: config.accountUrl,
 		venue: () => venue,
 		// tlačidlo Vyhľadať zápas pod Ligou: len registrovaný hráč s vybranými tágami
-		leagueSeek: () => (online && leagueData && leagueData.registered && myCues.selected.length ? (online.queueing ? 'on' : 'off') : null),
+		leagueSeek: () => {
+			try {
+				// menu sa stavia už v konštruktore UI, keď online ešte nie je deklarované
+				return online && leagueData && leagueData.registered && myCues.selected.length ? (online.queueing ? 'on' : 'off') : null;
+			} catch (e) {
+				return null;
+			}
+		},
 		settings,
 		netTest: async () => {
 			if (!online) {
