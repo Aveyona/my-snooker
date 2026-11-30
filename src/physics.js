@@ -151,6 +151,9 @@ export function isJump(power, top) {
 export const ELEV_MAX = 80;
 export const ELEV_BASE = 4;
 const CURVE_K = 2.5; // zosilnenie bočného trenia pri swerve a massé (0.30.9)
+// 0.69.0: aj pri najnižšom tágu (zadok tága je vždy nad mantinelom) je os falše trochu naklonená, takže biela
+// s bočnou falšou ide jemným postupným oblúkom na stranu falše (asi 4 až 6 cm na 2 m pri plnej falši)
+const SWERVE_BASE = (1 * Math.PI) / 180;
 
 /**
  * Úder tágom do bielej. dir = uhol smeru (radiány, 0 = +x), power 0..1, side a top -1..1 (miesto na guli:
@@ -164,7 +167,7 @@ const CURVE_K = 2.5; // zosilnenie bočného trenia pri swerve a massé (0.30.9)
  */
 export function strike(ball, dir, power, side = 0, top = 0, elev = 0) {
 	const th = (Math.max(0, Math.min(ELEV_MAX, +elev || 0) - ELEV_BASE) * Math.PI) / 180;
-	const S = Math.sin(th);
+	const S = Math.sin(th + SWERVE_BASE); // náklon osi falše (oblúk); rýchlosť do súkna sa ráta len z th
 	const C = Math.cos(th);
 	const V0 = Math.max(0.05, Math.min(1, power)) * V_MAX;
 	const V = V0 * C;
@@ -302,6 +305,7 @@ export class Physics {
 				a.v.z -= J * uz;
 				b.v.x += J * ux;
 				b.v.z += J * uz;
+				ballFriction(a, b, ux, uz, J); // 0.69.0: throw a prenos falše
 				a.moving = b.moving = true;
 				a.ck = b.ck = 0;
 				if (this.firstContact === null && (a.kind === 'white' || b.kind === 'white')) {
@@ -361,6 +365,54 @@ export class Physics {
 			}
 		}
 	}
+}
+
+/**
+ * 0.69.0: trenie medzi guľami pri náraze. Povrchy sa v mieste dotyku šmýkajú (pri zásahu pod uhlom a pri falši),
+ * trenie preto zasiahnutú guľu trochu hodí do strany (throw: pri reze k menšiemu uhlu, pri bočnej falši na
+ * opačnú stranu) a prenesie na ňu časť rotácie (dostane opačnú falšu, ako ozubené kolesá). Trenie gúľ je pri
+ * pomalom šmyku väčšie (Alciatore: μ = 0,01 + 0,108·e^(−1,088·v)), preto pomalé rezy hádžu viac ako rýchle.
+ * Impulz je obmedzený μ × normálový impulz aj tým, koľko treba na zastavenie šmyku (rovnaké gule: |šmyk| / 7).
+ */
+function ballFriction(a, b, ux, uz, J) {
+	// rýchlosť povrchu v bode dotyku: v + ω × r; pre a je r = R·u, pre b je r = −R·u (u je vodorovný)
+	const sax = a.v.x + R * a.w.y * uz;
+	const say = R * (a.w.z * ux - a.w.x * uz);
+	const saz = a.v.z - R * a.w.y * ux;
+	const sbx = b.v.x - R * b.w.y * uz;
+	const sby = -R * (b.w.z * ux - b.w.x * uz);
+	const sbz = b.v.z + R * b.w.y * ux;
+	let gx = sax - sbx;
+	const gy = say - sby;
+	let gz = saz - sbz;
+	const gn = gx * ux + gz * uz; // len dotyčnicová časť šmyku
+	gx -= gn * ux;
+	gz -= gn * uz;
+	const g = Math.hypot(gx, gy, gz);
+	if (g < 1e-6) {
+		return;
+	}
+	const mu = 0.00995 + 0.108 * Math.exp(-1.088 * g);
+	const jt = Math.min(mu * J, g / 7);
+	const ex = gx / g;
+	const ey = gy / g;
+	const ez = gz / g;
+	// pohyb: a sa brzdí v smere šmyku, b sa ťahá (zvislú zložku zachytí súkno)
+	a.v.x -= jt * ex;
+	a.v.z -= jt * ez;
+	b.v.x += jt * ex;
+	b.v.z += jt * ez;
+	// rotácia: Δω = −(5·jt / (2R)) · (u × e), rovnako pre obe gule
+	const k = (5 * jt) / (2 * R);
+	const cx = -uz * ey;
+	const cy = uz * ex - ux * ez;
+	const cz = ux * ey;
+	a.w.x -= k * cx;
+	a.w.y -= k * cy;
+	a.w.z -= k * cz;
+	b.w.x -= k * cx;
+	b.w.y -= k * cy;
+	b.w.z -= k * cz;
 }
 
 /** Trenie súkna: kĺzanie mení rýchlosť aj rotáciu, kým sa guľa nezačne kotúľať; potom valivé trenie. */
