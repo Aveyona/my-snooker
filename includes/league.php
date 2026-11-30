@@ -350,6 +350,18 @@ function mysn_rest_league_register( $req ) {
 		'about'   => $clean( 'about', 160 ),
 		'since'   => $old && ! empty( $old['since'] ) ? (int) $old['since'] : time(),
 	);
+	// 0.68.2 (Robo 30. 11. 2026): prezývku v lige možno zmeniť len raz za 60 dní (15 min na doladenie; správca bez obmedzenia)
+	$on = $old && isset( $old['nick'] ) ? (string) $old['nick'] : '';
+	if ( $p['nick'] !== $on && ! user_can( $uid, 'manage_options' ) ) {
+		$t0 = (int) get_user_meta( $uid, 'mysn_nick_chg', true );
+		$ok = ! $t0 || time() - $t0 < 15 * MINUTE_IN_SECONDS || time() - $t0 >= 60 * DAY_IN_SECONDS;
+		if ( ! $ok ) {
+			return mysn_err( 'Prezývku si môžeš zmeniť len raz za 60 dní. Ďalšia zmena bude možná od ' . wp_date( 'j. n. Y', $t0 + 60 * DAY_IN_SECONDS ) . '.' );
+		}
+		if ( ! $t0 || time() - $t0 >= 15 * MINUTE_IN_SECONDS ) {
+			update_user_meta( $uid, 'mysn_nick_chg', time() );
+		}
+	}
 	update_user_meta( $uid, 'mysn_player', $p );
 	mysn_league_join( $uid );
 	return mysn_rest_league( $req );
