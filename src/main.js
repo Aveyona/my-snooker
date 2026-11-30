@@ -3275,6 +3275,11 @@ export function start(root, config = {}) {
 			await online.seek(true);
 			ui.setSeek(online.seekSince);
 		},
+		// menu: Vyhľadať zápas / Zrušiť vyhľadávanie (rovnako ako dvere Štadión)
+		leagueSeek: async () => {
+			await actions.officeDoor();
+			refreshMenu();
+		},
 		officeHome: () => {
 			officeMode = '';
 			officeRefresh();
@@ -4377,6 +4382,8 @@ export function start(root, config = {}) {
 		privacyUrl: config.privacy || '',
 		accountUrl: config.accountUrl,
 		venue: () => venue,
+		// tlačidlo Vyhľadať zápas pod Ligou: len registrovaný hráč s vybranými tágami
+		leagueSeek: () => (online && leagueData && leagueData.registered && myCues.selected.length ? (online.queueing ? 'on' : 'off') : null),
 		settings,
 		netTest: async () => {
 			if (!online) {
@@ -5784,6 +5791,9 @@ export function start(root, config = {}) {
 			acceptWatch: () => roomOpen(),
 			queue: (st, info) => {
 				office.setDoor(online.queueing && st !== 'started' ? 'wait' : '');
+				if (st === 'off' || st === 'started' || st === 'error') {
+					refreshMenu(); // tlačidlo Zrušiť vyhľadávanie späť na Vyhľadať zápas
+				}
 				ui.setSeek(online.queueing && st !== 'started' ? online.seekSince : 0);
 				if (st === 'found') {
 					// výrazné okno: Prijať alebo Zrušiť do 60 sekúnd (súper sa neukazuje)
@@ -5972,7 +5982,7 @@ export function start(root, config = {}) {
 		online.away = !lampOn; // zhasnutá lampa v kancelárii: nie som online
 		// 0.28.6: nástenka Liga (F12), tabule v kancelárii a karta hráča sa načítajú hneď po štarte (chvíľu po
 		// načítaní hry, aby nebrzdili štart), nie až po otvorení nástenky alebo kancelárie
-		setTimeout(() => refreshLeague().catch(() => {}), 2500);
+		setTimeout(() => refreshLeague().then(() => refreshMenu()).catch(() => {}), 2500); // 0.67.5: menu ukáže Vyhľadať zápas
 	}
 	// výzva z webového chatu (profil v My Chat → 🎱 Vyzvať na partiu): ?challenge=<id hráča> pošle pozvánku
 	const chq = new URLSearchParams(location.search);

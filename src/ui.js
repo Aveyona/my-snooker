@@ -88,7 +88,7 @@ function noKeys(t) {
 
 // mobil: ikonky položiek menu hry v hlavnom menu ☰ (podľa akcie tlačidla)
 const MM_ICON = {
-	resume: 'play', training: 'play', guestTraining: 'play', solo: 'trophy', league: 'league', gameRooms: 'door', lobby: 'swords', rooms: 'eye',
+	resume: 'play', training: 'play', guestTraining: 'play', solo: 'trophy', league: 'league', leagueSeek: 'search', gameRooms: 'door', lobby: 'swords', rooms: 'eye',
 	staff: 'shield', account: 'user', home: 'web', resign: 'flag', pauseMatch: 'pause', leagueHome: 'door',
 	seatChange: 'chair', watchStop: 'x', tutorial: 'cap', helper: 'help', gameLobby: 'lobby', install: 'install', accept: 'check', decline: 'x',
 };
@@ -1043,6 +1043,9 @@ export class UI {
 			const trainFirst = kind === 'training' && this.trainingFirst; // po skončenom zápase je vybraný Tréning
 			const lg = this.button(_t('Liga'), 'league', _t('Kancelária ligy: registrácia, 4 ligy, body a sezóna na rok'));
 			lg.classList.add('mysn-league-btn');
+			// 0.67.5 pod Ligou: Vyhľadať zápas (registrovaný hráč s vybranými tágami), počas hľadania ho zruší
+			const ls = this.opts.leagueSeek ? this.opts.leagueSeek() : null;
+			const lgs = ls ? [this.button(ls === 'on' ? _t('Zrušiť vyhľadávanie') : _t('Vyhľadať zápas'), 'leagueSeek', _t('Vyhľadanie ligového zápasu (ako dvere Štadión v kancelárii ligy)'))] : [];
 			const tr = this.button(_t('Tréning'), kind === 'solo' || (this.venue && this.venue !== 'home') ? 'training' : 'resume', _t('Voľný tréning na stole s červeným súknom'));
 			const enter = this.button(_t('Pozerať hru'), 'rooms', _t('Otvorené partie: tréningy a hry s otvorenými dverami a ligové zápasy, dá sa ich sledovať'));
 			if (!this.touchUI) {
@@ -1062,7 +1065,7 @@ export class UI {
 			}
 			// 0.53.0 vlastné lobby: zoznam lobby a založenie vlastného (len prihlásení)
 			const lb = user ? [this.button(_t('Lobby'), 'gameLobby', _t('Vlastné lobby: založ hru s vlastnými pravidlami alebo sa pripoj k inému hráčovi'))] : [];
-			box.append(tr, play, lg, ...gr, ...lb, fr(), enter); // rebríček je na F8
+			box.append(tr, play, lg, ...lgs, ...gr, ...lb, fr(), enter); // rebríček je na F8
 			if (this.opts.venue && this.opts.venue() === 'league') {
 				box.appendChild(this.button(_t('Späť do herne'), 'leagueHome'));
 			}
