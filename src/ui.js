@@ -4055,7 +4055,7 @@ export class UI {
 		// účet, správa hry a návrat na web do skupiny Hra na konci
 		const mirror = [...this.menuInv.querySelectorAll('button'), ...this.menuBtns.querySelectorAll('.mysn-btn')]
 			.filter((b) => b.dataset.act !== 'settings' && b.dataset.act !== 'roomMap' && b.style.display !== 'none')
-			.map((b) => [MM_ICON[b.dataset.act] || (b.classList.contains('mysn-login') ? 'user' : 'menu'), b.textContent, { el: b }, /^(guestTraining|training|solo|league|gameRooms)$/.test(b.dataset.act) || (b.dataset.act === 'resume' && /^(Tréning|Hrať|Practice|Play)$/.test(b.textContent.trim())) ? '#7CFC8A' : '']);
+			.map((b) => [MM_ICON[b.dataset.act] || (b.classList.contains('mysn-login') ? 'user' : 'menu'), b.textContent, { el: b }, /^(guestTraining|training|solo|league|leagueSeek|gameRooms)$/.test(b.dataset.act) || (b.dataset.act === 'resume' && /^(Tréning|Hrať|Practice|Play)$/.test(b.textContent.trim())) ? '#7CFC8A' : '']);
 		const OTHER = new Set(['account', 'staff', 'home']);
 		const groups = [
 			{
