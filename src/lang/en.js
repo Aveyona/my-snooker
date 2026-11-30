@@ -1667,6 +1667,7 @@ export default {
 	'Práve kriedeš tágo.': 'You are chalking the cue right now.',
 	'Tágo je nakriedované na ďalšie údery.': 'The cue is chalked for your next shots.',
 	'Krieda, nádstavce a predĺženie tága': 'Chalk, rests and cue extension',
+	'Stôl:': 'Table:',
 	'Otvoriť: {o}': 'Open: {o}',
 	'My Snooker  |  správy z médií': 'My Snooker  |  news from the media',
 	'Späť za tágo': 'Back to the cue',

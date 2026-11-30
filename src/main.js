@@ -4755,7 +4755,7 @@ export function start(root, config = {}) {
 			}
 			if (ui.toolsOpen()) {
 				// ponuka F3: 1 krieda, 2 pavúk, 3 nové postavenie, Esc alebo F3 zavrie
-				const pick = { 1: ['toolChalk'], 2: ['spiderPick', 'cross'], 3: ['spiderPick', 'spider'], 4: ['spiderPick', 'high'], 5: ['rackNew'], 6: ['cueExt'], 7: ['cueExtOff'] }[lk];
+				const pick = { 1: ['toolChalk'], 2: ['spiderPick', 'cross'], 3: ['spiderPick', 'spider'], 4: ['spiderPick', 'high'], 6: ['cueExt'], 7: ['cueExtOff'], 8: ['rackNew'] }[lk]; // 0.68.7: nový frame je 8 (samostatne dole)
 				if (pick && ui.toolEnabled(pick[1] || pick[0])) {
 					actions[pick[0]](pick[1]);
 					return true;

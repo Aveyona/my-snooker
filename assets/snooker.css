@@ -667,6 +667,7 @@ body.mysn-page { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans
 .mysn-tools-menu .mysn-btn { text-align: left; }
 .mysn-tools-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .mysn-tools-head h3 { margin: 0; }
+.mysn-tools-menu .mysn-tools-sec { margin-top: 6px; padding-top: 10px; border-top: 1px solid #ffffff22; }
 .mysn-tools-head .mysn-panel-x { position: static; float: none; margin: 0; flex: none; }
 .mysn-tools-menu .mysn-btn b { display: inline-block; min-width: 18px; color: #d4a72c; }
 .mysn-tools-menu .mysn-btn:disabled { opacity: .45; }

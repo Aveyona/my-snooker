@@ -1649,6 +1649,7 @@ export default {
 	'Práve kriedeš tágo.': 'आप अभी क्यू पर चॉक लगा रहे हैं।',
 	'Tágo je nakriedované na ďalšie údery.': 'अगले शॉट्स के लिए क्यू पर चॉक लग गया है।',
 	'Krieda, nádstavce a predĺženie tága': 'चॉक, रेस्ट और क्यू एक्सटेंशन',
+	'Stôl:': 'टेबल:',
 	'Otvoriť: {o}': 'खोलें: {o}',
 	'My Snooker  |  správy z médií': 'My Snooker  |  मीडिया से ख़बरें',
 	'Späť za tágo': 'क्यू पर वापस',
