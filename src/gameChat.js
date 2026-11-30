@@ -7,6 +7,8 @@
  * Chat zápasu (0.10.0): počas partie (hráči a diváci) alebo v otvorenej herni sú dve záložky – 🎱 Zápas (len táto
  * partia, správy zmiznú po jej konci) a Snooker (spoločná miestnosť); Tab v políčku prepína, kam píšem.
  * Správy zápasu prídu cez kanál snk:c<kód partie> na live serveri, poistkou je dopyt.
+ * Chat hráčov (0.68.3): v ligovej partii majú jej dvaja hráči tretiu záložku 🔒 Hráči (ctx p<id>), diváci ju nevidia;
+ * ukladá sa k partii a po nej ju vidia len títo hráči a administrátor.
  */
 import { _t } from './i18n.js';
 
@@ -35,13 +37,17 @@ export function gameChat(root, cfg, hooks = {}) {
 	const tabM = document.createElement('button');
 	tabM.type = 'button';
 	tabM.textContent = _t('🎱 Zápas');
+	const tabP = document.createElement('button');
+	tabP.type = 'button';
+	tabP.textContent = _t('🔒 Hráči');
+	tabP.className = 'mysn-hidden';
 	const tabS = document.createElement('button');
 	tabS.type = 'button';
 	tabS.textContent = esc(cfg.roomName || 'Snooker');
 	const tabHint = document.createElement('small');
 	tabHint.textContent = _t('Tab prepína');
-	tabs.append(tabM, tabS, tabHint);
-	for (const b of [tabM, tabS]) {
+	tabs.append(tabM, tabP, tabS, tabHint);
+	for (const b of [tabM, tabP, tabS]) {
 		b.addEventListener('pointerdown', (e) => e.preventDefault()); // prepnutie záložky nezoberie políčku fokus (mobil by chat zavrel)
 	}
 	// riadok na písanie: políčko a ✕ (zavrie písanie, ako Esc)
@@ -152,7 +158,19 @@ export function gameChat(root, cfg, hooks = {}) {
 	let mlast = 0;
 	let mchan = '';
 	let mbusy = false;
-	let target = 'm'; // m = zápas, s = miestnosť Snooker
+	let target = 'm'; // m = zápas, p = chat hráčov ligovej partie, s = miestnosť Snooker
+	// chat hráčov ligovej partie (0.68.2)
+	let pctx = '';
+	let plast = 0;
+	let pchan = '';
+	let pbusy = false;
+	const pctxNow = () => {
+		try {
+			return (hooks.pctx && hooks.pctx()) || '';
+		} catch (e) {
+			return '';
+		}
+	};
 	let wsId = 10;
 	const ctxNow = () => {
 		try {
@@ -165,6 +183,9 @@ export function gameChat(root, cfg, hooks = {}) {
 		if (!(hooks.canWrite && hooks.canWrite())) {
 			return _t('Písať môžu prihlásení');
 		}
+		if (target === 'p' && pctx) {
+			return _t('Len pre teba a súpera – diváci to nevidia, uloží sa k partii (Enter pošle, Tab ďalej, Esc zavrie)');
+		}
 		if (target === 'm' && mctx && hooks.league && hooks.league()) {
 			return _t('Chat ligovej partie – uloží sa k partii do histórie (Enter pošle, Tab Snooker, Esc zavrie)');
 		}
@@ -174,7 +195,9 @@ export function gameChat(root, cfg, hooks = {}) {
 		tabs.classList.toggle('mysn-hidden', !mctx);
 		tabM.textContent = mctx && hooks.league && hooks.league() ? _t('🏆 Ligová partia') : _t('🎱 Zápas'); // 0.47.0 vlastná miestnosť ligovej partie
 		tabM.classList.toggle('on', !!mctx && target === 'm');
-		tabS.classList.toggle('on', !mctx || target !== 'm');
+		tabP.classList.toggle('mysn-hidden', !pctx);
+		tabP.classList.toggle('on', !!pctx && target === 'p');
+		tabS.classList.toggle('on', !mctx || target === 's');
 		input.placeholder = placeholder();
 	};
 	const setTarget = (t) => {
@@ -185,6 +208,10 @@ export function gameChat(root, cfg, hooks = {}) {
 	tabM.addEventListener('mousedown', (e) => {
 		e.preventDefault();
 		setTarget('m');
+	});
+	tabP.addEventListener('mousedown', (e) => {
+		e.preventDefault();
+		setTarget('p');
 	});
 	tabS.addEventListener('mousedown', (e) => {
 		e.preventDefault();
@@ -218,7 +245,11 @@ export function gameChat(root, cfg, hooks = {}) {
 		row.className = 'mysn-gchat-msg' + (m.mine ? ' mysn-gchat-mine' : '') + (m.mc ? ' mysn-gchat-mc' : '');
 		row.dataset.id = m.mc ? '' : m.id;
 		const who = document.createElement('b');
-		who.textContent = m.mc ? '🎱 ' + esc(m.name) + (m.role === 'd' ? _t(' (divák)') : '') + ': ' : esc(m.user && m.user.name) + (m.user && m.user.guest ? _t(' (hosť)') : '') + ': ';
+		const pm = m.mc && m.mc[0] === 'p';
+		if (pm) {
+			row.classList.add('mysn-gchat-pc');
+		}
+		who.textContent = m.mc ? (pm ? '🔒 ' : '🎱 ') + esc(m.name) + (m.role === 'd' ? _t(' (divák)') : '') + ': ' : esc(m.user && m.user.name) + (m.user && m.user.guest ? _t(' (hosť)') : '') + ': ';
 		const txt = document.createElement('span');
 		txt.textContent = esc(m.text);
 		row.append(who, txt);
@@ -246,6 +277,7 @@ export function gameChat(root, cfg, hooks = {}) {
 		}
 		busy = true;
 		pollMatch();
+		pollPriv();
 		try {
 			const r = await fetch(cfg.rest + 'poll?room=' + cfg.room + (last ? '&after=' + last : ''), { credentials: 'same-origin', headers: head(), cache: 'no-store' });
 			const d = await r.json();
@@ -306,6 +338,43 @@ export function gameChat(root, cfg, hooks = {}) {
 		}
 		mbusy = false;
 	};
+	// chat hráčov: rovnako ako chat zápasu, len iný ctx a kanál
+	const pollPriv = async () => {
+		const c = pctxNow();
+		if (c !== pctx) {
+			wsSub(pchan, false);
+			pchan = '';
+			pctx = c;
+			plast = 0;
+			if (!pctx && target === 'p') {
+				target = 'm';
+			}
+			drawTabs();
+		}
+		if (!pctx || pbusy || !hooks.mrest) {
+			return;
+		}
+		pbusy = true;
+		const c0 = pctx;
+		try {
+			const r = await fetch(hooks.mrest + 'mchat?ctx=' + encodeURIComponent(c0) + (plast ? '&after=' + plast : ''), { credentials: 'same-origin', headers: mhead(), cache: 'no-store' });
+			const d = await r.json();
+			if (r.ok && c0 === pctx && d) {
+				(d.messages || []).forEach((m) => {
+					add(Object.assign({ mc: c0 }, m));
+					plast = Math.max(plast, m.id);
+				});
+				if (d.chan && d.chan !== pchan) {
+					pchan = d.chan;
+					wsSub(pchan, true);
+				}
+				fit();
+			}
+		} catch (e) {
+			/* sieť: skúsi sa znova */
+		}
+		pbusy = false;
+	};
 	const mhead = () => {
 		const h = { 'Content-Type': 'application/json' };
 		const n = hooks.nonce ? hooks.nonce() : cfg.nonce;
@@ -333,7 +402,7 @@ export function gameChat(root, cfg, hooks = {}) {
 			return;
 		}
 		ws = w;
-		w.onopen = () => w.send(JSON.stringify({ id: 1, connect: {} }) + '\n' + JSON.stringify({ id: 2, subscribe: { channel: 'chat:all' } }) + (mchan ? '\n' + JSON.stringify({ id: ++wsId, subscribe: { channel: mchan } }) : ''));
+		w.onopen = () => w.send(JSON.stringify({ id: 1, connect: {} }) + '\n' + JSON.stringify({ id: 2, subscribe: { channel: 'chat:all' } }) + (mchan ? '\n' + JSON.stringify({ id: ++wsId, subscribe: { channel: mchan } }) : '') + (pchan ? '\n' + JSON.stringify({ id: ++wsId, subscribe: { channel: pchan } }) : ''));
 		w.onmessage = (ev) => {
 			String(ev.data).split('\n').forEach((line) => {
 				if (!line) {
@@ -358,6 +427,8 @@ export function gameChat(root, cfg, hooks = {}) {
 					poll();
 				} else if (m.push && mchan && m.push.channel === mchan) {
 					pollMatch();
+				} else if (m.push && pchan && m.push.channel === pchan) {
+					pollPriv();
 				}
 			});
 		};
@@ -403,6 +474,9 @@ export function gameChat(root, cfg, hooks = {}) {
 		input.disabled = !(hooks.canWrite && hooks.canWrite());
 		if (ctxNow() !== mctx) {
 			pollMatch();
+		}
+		if (pctxNow() !== pctx) {
+			pollPriv();
 		}
 		drawTabs();
 		hooks.onOpen && hooks.onOpen();
@@ -457,11 +531,15 @@ export function gameChat(root, cfg, hooks = {}) {
 			input.value = text;
 			flash(msg);
 		};
-		if (mctx && target === 'm') {
-			// do chatu zápasu
-			const c0 = mctx;
+		if ((mctx && target === 'm') || (pctx && target === 'p')) {
+			// do chatu zápasu alebo chatu hráčov
+			const priv = target === 'p';
+			const c0 = priv ? pctx : mctx;
 			tmp.classList.add('mysn-gchat-mc');
-			who.textContent = '🎱 ' + who.textContent;
+			if (priv) {
+				tmp.classList.add('mysn-gchat-pc');
+			}
+			who.textContent = (priv ? '🔒 ' : '🎱 ') + who.textContent;
 			try {
 				const r = await fetch(hooks.mrest + 'mchat', { method: 'POST', credentials: 'same-origin', headers: mhead(), body: JSON.stringify({ ctx: c0, text }) });
 				const d = await r.json();
@@ -473,7 +551,9 @@ export function gameChat(root, cfg, hooks = {}) {
 				if (!seen.has(key)) {
 					seen.add(key);
 					tmp.classList.remove('mysn-gchat-pending');
-					if (c0 === mctx) {
+					if (priv && c0 === pctx) {
+						plast = Math.max(plast, d.id);
+					} else if (!priv && c0 === mctx) {
 						mlast = Math.max(mlast, d.id);
 					}
 				} else {
@@ -553,7 +633,8 @@ export function gameChat(root, cfg, hooks = {}) {
 				close();
 			} else if (t === 'keydown' && e.key === 'Tab' && mctx) {
 				e.preventDefault();
-				setTarget(target === 'm' ? 's' : 'm');
+				const order = ['m', ...(pctx ? ['p'] : []), 's'];
+				setTarget(order[(order.indexOf(target) + 1) % order.length]);
 			}
 		});
 	}

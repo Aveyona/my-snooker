@@ -4,6 +4,8 @@
  * ctx m<id> = rozohraná partia (hráči a diváci na štadióne), r<id hráča> = otvorená herňa (hráč a diváci).
  * Správy sú dočasné (transient, posledných 60, 6 hodín) – po konci partie zmiznú; ligová partia (0.47.0) má
  * vlastnú miestnosť a jej chat sa ukladá natrvalo do tabuľky mclog (história partie a prehrávač, vidí každý prihlásený).
+ * Chat hráčov (0.68.3): ctx p<id> = ligová partia len pre jej dvoch hráčov (diváci ho nevidia ani doň nepíšu);
+ * ukladá sa do mclog s rolou 'x' a po partii ho vidia len títo dvaja hráči a administrátor.
  * Pôvodne: Okamžitý signál ide
  * cez live server do kanála snk:c<tajný kód partie>; prehliadač si potom správy dotiahne.
  */
@@ -22,10 +24,15 @@ function mysn_mc_chan( $ctx ) {
 /** Rola v chate partie: 'p' hráč, 'd' divák, '' bez prístupu. */
 function mysn_mc_role( $ctx, $uid ) {
 	global $wpdb;
-	if ( ! $uid || ! preg_match( '/^([mr])(\d+)$/', (string) $ctx, $x ) ) {
+	if ( ! $uid || ! preg_match( '/^([mrp])(\d+)$/', (string) $ctx, $x ) ) {
 		return '';
 	}
 	$id = (int) $x[2];
+	if ( 'p' === $x[1] ) {
+		// chat hráčov ligovej partie: len p1 a p2 rozohranej partie, diváci nie
+		$m = mysn_get_match( $id );
+		return $m && 'active' === $m['status'] && ! empty( $m['league'] ) && ( (int) $m['p1'] === $uid || (int) $m['p2'] === $uid ) ? 'p' : '';
+	}
 	if ( 'm' === $x[1] ) {
 		$m = mysn_get_match( $id );
 		if ( ! $m || 'active' !== $m['status'] ) {
@@ -53,20 +60,37 @@ function mysn_mc_get( $ctx ) {
 	return is_array( $l ) ? $l : array( 'n' => 0, 'm' => array() );
 }
 
-/** 0.47.0: uložený chat ligovej partie: [{name, side (0/1 hráč, -1 divák), text, t, seq}]. */
-function mysn_mc_log( $m ) {
+/** Smie používateľ vidieť chat hráčov tejto partie? (jej dvaja hráči a administrátor) */
+function mysn_mc_priv_ok( $m, $uid ) {
+	return $uid && ( (int) $m['p1'] === $uid || (int) $m['p2'] === $uid || user_can( $uid, 'manage_options' ) );
+}
+
+/**
+ * 0.47.0: uložený chat ligovej partie: [{name, side (0/1 hráč, -1 divák), text, t, seq, priv?}].
+ * 0.68.3: správy chatu hráčov (rola 'x', priv = 1) len pre hráčov partie a administrátora.
+ */
+function mysn_mc_log( $m, $viewer = null ) {
 	global $wpdb;
-	$out = array();
-	$ids = array( (int) $m['p1'], (int) $m['p2'] );
+	$out  = array();
+	$ids  = array( (int) $m['p1'], (int) $m['p2'] );
+	$priv = mysn_mc_priv_ok( $m, null === $viewer ? get_current_user_id() : (int) $viewer );
 	foreach ( $wpdb->get_results( $wpdb->prepare( 'SELECT user_id, name, role, msg, seq, created FROM ' . mysn_table( 'mclog' ) . ' WHERE match_id = %d ORDER BY id ASC LIMIT 1000', (int) $m['id'] ), ARRAY_A ) as $r ) { // phpcs:ignore
-		$u     = (int) $r['user_id'];
-		$out[] = array(
+		$x = 'x' === (string) $r['role'];
+		if ( $x && ! $priv ) {
+			continue;
+		}
+		$u = (int) $r['user_id'];
+		$c = array(
 			'name' => (string) $r['name'],
 			'side' => $u === $ids[0] ? 0 : ( $u === $ids[1] ? 1 : -1 ),
 			'text' => (string) $r['msg'],
 			't'    => (int) $r['created'],
 			'seq'  => (int) $r['seq'],
 		);
+		if ( $x ) {
+			$c['priv'] = 1;
+		}
+		$out[] = $c;
 	}
 	return $out;
 }
@@ -142,7 +166,7 @@ function mysn_rest_mchat_post( $req ) {
 	);
 	$l['m'][] = $m;
 	$l['m']   = array_slice( $l['m'], -MYSN_MC_KEEP );
-	if ( 'm' === $ctx[0] ) {
+	if ( 'm' === $ctx[0] || 'p' === $ctx[0] ) {
 		$mt = mysn_get_match( (int) substr( $ctx, 1 ) );
 		if ( $mt && ! empty( $mt['league'] ) ) {
 			global $wpdb;
@@ -152,7 +176,7 @@ function mysn_rest_mchat_post( $req ) {
 					'match_id' => (int) $mt['id'],
 					'user_id'  => $uid,
 					'name'     => mb_substr( (string) $m['name'], 0, 80 ),
-					'role'     => $role,
+					'role'     => 'p' === $ctx[0] ? 'x' : $role, // x = chat hráčov
 					'msg'      => $text,
 					'seq'      => (int) ( $mt['seq'] ?? 0 ),
 					'created'  => time(),

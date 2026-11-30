@@ -167,7 +167,7 @@ export class Replay {
 		g.textBaseline = 'top';
 		g.textAlign = 'left';
 		const lines = L3.map((c) => {
-			const full = `${c.name}${c.side < 0 ? _t(' (divák)') : ''}: ${c.text}`;
+			const full = `${c.priv ? '🔒 ' : ''}${c.name}${c.side < 0 ? _t(' (divák)') : ''}: ${c.text}`;
 			let t = full;
 			while (g.measureText(t).width > w * 0.55 && t.length > 4) {
 				t = t.slice(0, -2);

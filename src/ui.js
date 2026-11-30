@@ -1711,7 +1711,7 @@ export class UI {
 				const tm = new Date(c.t * 1000);
 				const hh = String(tm.getHours()).padStart(2, '0') + ':' + String(tm.getMinutes()).padStart(2, '0');
 				box.appendChild(
-					h('div', 'mysn-hist-cmsg mysn-side' + (c.side < 0 ? 'x' : c.side), `<small>${hh}${c.seq ? ' · ' + _t('úder {n}', { n: c.seq }) : ''}</small> <b>${esc(c.name)}${c.side < 0 ? ' <i>' + _t('divák') + '</i>' : ''}:</b> ${esc(c.text)}`)
+					h('div', 'mysn-hist-cmsg mysn-side' + (c.side < 0 ? 'x' : c.side) + (c.priv ? ' mysn-hist-priv' : ''), `<small>${hh}${c.seq ? ' · ' + _t('úder {n}', { n: c.seq }) : ''}${c.priv ? ' · 🔒 ' + _t('len hráči') : ''}</small> <b>${esc(c.name)}${c.side < 0 ? ' <i>' + _t('divák') + '</i>' : ''}:</b> ${esc(c.text)}`)
 				);
 			}
 			el.appendChild(box);

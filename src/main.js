@@ -5359,6 +5359,8 @@ export function start(root, config = {}) {
 		myName: () => user && user.name,
 		// chat zápasu: partia, ktorú hrám (aj mimo ligy), sledujem alebo moja otvorená herňa
 		ctx: () => (!user ? '' : game.spectating ? watchCtx : game.match && online && online.matchId ? 'm' + online.matchId : roomOpen() ? 'r' + user.id : ''),
+		// 0.68.3 chat hráčov: len hráč ligovej partie (nie divák)
+		pctx: () => (user && !game.spectating && game.match && game.match.league && online && online.matchId ? 'p' + online.matchId : ''),
 		mrest: config.restUrl,
 		league: () => !!((game.match && game.match.league) || (game.spectating && venue === 'league')), // 0.47.0 ligová partia: chat sa ukladá
 		nonce: () => (online && online.net && online.net.nonce) || config.nonce,
