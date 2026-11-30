@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.69.3', '30. 11. 2026', 'Fyzika: oblúk pri falši rastie s uhlom tága plynulo (bez umelého zosilnenia, predtým 2° navyše dali 5x väčší oblúk); mantinel podľa modelu s nosom nad stredom gule (pružnosť podľa sily nárazu, trenie o nos a súkno, falša mení uhol odrazu, horná a spodná rotácia ohýba dráhu); nárazy gúľ sa riešia súčasne (súmerné rozbitie, nezávislé od poradia); bočná falša ubúda rovnomerne; vlas súkna (proti vlasu väčší odpor, pomalá guľa naprieč sa unáša k čiernej, falša sa s vlasom stáča na svoju stranu, proti vlasu opačne). Tutoriál massé: 25° vpravo, 30 % sily.' ),
 		array( '0.69.2', '30. 11. 2026', 'Fyzika falše: prirodzený oblúk o tretinu slabší ako v 0.69.0 (asi 2,5 až 4 cm na 2 m pri plnej falši).' ),
 		array( '0.69.1', '30. 11. 2026', 'Fyzika falše: prirodzený oblúk pri bočnej falši a najnižšom tágu slabší (asi 1,5 až 2,5 cm na 2 m pri plnej falši).' ),
 		array( '0.69.0', '30. 11. 2026', 'Fyzika falše: bočná falša aj pri najnižšom tágu robí jemný postupný oblúk (asi 4 až 6 cm na 2 m pri plnej falši). Trenie medzi guľami: zasiahnutá guľa sa pri reze hodí trochu k menšiemu uhlu (throw, pomalé rezy viac), pri bočnej falši na opačnú stranu, a dostane časť opačnej falše.' ),

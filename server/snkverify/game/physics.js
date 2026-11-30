@@ -18,10 +18,17 @@ export const G = 9.81;
 
 const MU_SLIDE = 0.2; // trenie pri kĺzaní
 const MU_ROLL = 0.011; // valivé trenie (rýchle súkno)
-const SPIN_DECAY = 6.0; // ubúdanie bočnej falše (rad/s²)
+const SPIN_DECAY = 9.0; // 0.69.3: ubúdanie bočnej falše trením v ploške dotyku so súknom (rad/s², rovnomerne)
 const E_BALL = 0.95; // pružnosť nárazu gúľ
-const E_CUSHION = 0.78; // pružnosť mantinelu
-const CUSHION_SPIN = 0.15; // ako silno bočná falša mení odraz od mantinelu
+// 0.69.3 mantinel: pružnosť klesá so silou nárazu (gumu tvrdý náraz viac stlačí), trenie gule o nos mantinelu
+const E_CUSHION_SLOW = 0.88;
+const E_CUSHION_FAST = 0.72;
+const MU_CUSHION = 0.14; // trenie gule o súkno na nose mantinelu
+// 0.69.3 vlas súkna: vlákna smerujú od baulku k čiernej (+x). Proti vlasu sa guľa valí ťažšie, pomalú guľu
+// vlas jemne unáša k čiernemu koncu a bočnú falšu stáča (s vlasom na stranu falše, proti vlasu opačne)
+const NAP_ROLL = 0.04; // valivé trenie ±4 % podľa smeru
+const NAP_DRIFT = 0.006; // unášanie pomalej gule naprieč (m/s²)
+const NAP_SIDE = 0.00012; // stáčanie falšou (m/s² na rad/s)
 export const V_MAX = 7.0; // najväčšia rýchlosť bielej pri plnej sile (m/s)
 // Skokový úder: tágo zasiahne bielu úplne dole (top ≤ JUMP_TOP) aspoň silou JUMP_POWER, biela vyletí nahor
 export const JUMP_TOP = -0.85;
@@ -150,10 +157,10 @@ export function isJump(power, top) {
 /** Najvyšší uhol tága (massé) v stupňoch a uhol, od ktorého sa počíta oblúk (tágo je vždy mierne zdvihnuté). */
 export const ELEV_MAX = 80;
 export const ELEV_BASE = 4;
-const CURVE_K = 2.5; // zosilnenie bočného trenia pri swerve a massé (0.30.9)
 // 0.69.0: aj pri najnižšom tágu (zadok tága je vždy nad mantinelom) je os falše trochu naklonená, takže biela
 // s bočnou falšou ide jemným postupným oblúkom na stranu falše (asi 2,5 až 4 cm na 2 m pri plnej falši)
-const SWERVE_BASE = (0.67 * Math.PI) / 180; // 0.69.2: o tretinu slabší ako pôvodný 1°
+// 0.69.3: oblúk rastie s uhlom tága plynulo, bez umelého zosilnenia (predtým 2° navyše dali 5x väčší oblúk)
+const SWERVE_BASE = (2.7 * Math.PI) / 180;
 
 /**
  * Úder tágom do bielej. dir = uhol smeru (radiány, 0 = +x), power 0..1, side a top -1..1 (miesto na guli:
@@ -180,7 +187,7 @@ export function strike(ball, dir, power, side = 0, top = 0, elev = 0) {
 	const k = (5 * V0) / (2 * R * R);
 	// ω = k · (b · (u' × c) + a · (right × c)); u' × c = (dz, 0, -dx), right × c = (dx·S, C, dz·S)
 	// massé: pri strmom tágu sa súkno pod bielou viac stlačí a oblúk je výraznejší (mk)
-	const mk = 4 * (1 + 0.3 * S * S); // 0.30.8: oblúk silnejší, aby bol v hre viditeľný (swerve aj massé)
+	const mk = 1; // 0.69.3: bez umelého zosilnenia (predtým 4x až 5,2x)
 	ball.w.x = k * (b * dz + a * S * dx * mk);
 	ball.w.y = k * a * C;
 	ball.w.z = k * (-b * dx + a * S * dz * mk);
@@ -188,7 +195,7 @@ export function strike(ball, dir, power, side = 0, top = 0, elev = 0) {
 	ball.vy = 0;
 	// 0.30.9: pri swerve a massé trenie súkna stáča bielu do strany silnejšie (len do prvého nárazu), inak by
 	// oblúk obmedzený trením bol pri bežnej sile sotva viditeľný
-	ball.ck = th > 0 && a ? 1 + CURVE_K * Math.min(1, S * 3) : 0;
+	ball.ck = 0; // 0.69.3: oblúk len z fyziky (naklonená os falše a trenie súkna), bez zosilnenia trenia
 	if (isJump(power, top)) {
 		// skok: časť energie ide do súkna a biela odskočí nahor (0,5 až 1,9 m/s podľa skutočnej sily úderu, teda
 		// aj podľa tága; ponad guľu preletí asi od 75 % skutočnej sily),
@@ -266,56 +273,10 @@ export class Physics {
 				b.p.z += b.v.z * h;
 			}
 		}
-		// Nárazy gúľ
-		for (let i = 0; i < balls.length; i++) {
-			const a = balls[i];
-			if (!a.on) {
-				continue;
-			}
-			for (let j = i + 1; j < balls.length; j++) {
-				const b = balls[j];
-				if (!b.on || (!a.moving && !b.moving)) {
-					continue;
-				}
-				const nx = b.p.x - a.p.x;
-				const nz = b.p.z - a.p.z;
-				const dy = (a.h || 0) - (b.h || 0);
-				if (dy * dy >= 4 * R * R) {
-					continue; // guľa letí ponad
-				}
-				const d2 = nx * nx + nz * nz;
-				if (d2 >= 4 * R * R - dy * dy || d2 < 1e-12) {
-					continue;
-				}
-				const d = Math.sqrt(d2);
-				const ux = nx / d;
-				const uz = nz / d;
-				const rel = (a.v.x - b.v.x) * ux + (a.v.z - b.v.z) * uz;
-				// rozostúpiť gule (aj keď sa už vzďaľujú)
-				const over = (Math.sqrt(4 * R * R - dy * dy) - d) / 2 + 1e-7;
-				a.p.x -= ux * over;
-				a.p.z -= uz * over;
-				b.p.x += ux * over;
-				b.p.z += uz * over;
-				if (rel <= 0) {
-					continue;
-				}
-				const J = ((1 + E_BALL) / 2) * rel;
-				a.v.x -= J * ux;
-				a.v.z -= J * uz;
-				b.v.x += J * ux;
-				b.v.z += J * uz;
-				ballFriction(a, b, ux, uz, J); // 0.69.0: throw a prenos falše
-				a.moving = b.moving = true;
-				a.ck = b.ck = 0;
-				if (this.firstContact === null && (a.kind === 'white' || b.kind === 'white')) {
-					this.firstContact = a.kind === 'white' ? b : a;
-					const wb = a.kind === 'white' ? a : b;
-					this.firstAt = { x: wb.p.x, z: wb.p.z }; // poloha bielej pri prvom zásahu (tutoriál: stop, falše)
-				}
-				this.events.push({ type: 'ball', a: a.id, b: b.id, speed: rel });
-			}
-		}
+		// Nárazy gúľ (0.69.3): všetky dotyky v kroku sa riešia naraz z rovnakých rýchlostí a opakujú sa, kým sa
+		// niektoré gule ešte približujú (zhluk pri rozbíjaní). Výsledok tak nezávisí od poradia gúľ v zozname
+		// a rozbitie je súmerné.
+		this.collide(balls);
 		// Mantinely a jamky
 		for (const b of balls) {
 			if (!b.on || !b.moving) {
@@ -365,6 +326,97 @@ export class Physics {
 			}
 		}
 	}
+
+	/** Nárazy gúľ: prekrytia sa rozostúpia a nárazy sa riešia súčasne (Jacobi), najviac 12 opakovaní za krok. */
+	collide(balls) {
+		const n = balls.length;
+		const pairs = [];
+		for (let i = 0; i < n; i++) {
+			const a = balls[i];
+			if (!a.on) {
+				continue;
+			}
+			for (let j = i + 1; j < n; j++) {
+				const b = balls[j];
+				if (!b.on || (!a.moving && !b.moving)) {
+					continue;
+				}
+				const dy = (a.h || 0) - (b.h || 0);
+				if (dy * dy >= 4 * R * R) {
+					continue; // guľa letí ponad
+				}
+				const nx = b.p.x - a.p.x;
+				const nz = b.p.z - a.p.z;
+				const d2 = nx * nx + nz * nz;
+				const lim = 4 * R * R - dy * dy;
+				if (d2 >= lim || d2 < 1e-12) {
+					continue;
+				}
+				const d = Math.sqrt(d2);
+				pairs.push({ a, b, ux: nx / d, uz: nz / d, over: (Math.sqrt(lim) - d) / 2 + 1e-7, hit: false });
+			}
+		}
+		if (!pairs.length) {
+			return;
+		}
+		// rozostúpiť (z polôh pred posunom, súčasne)
+		for (const c of pairs) {
+			c.a.p.x -= c.ux * c.over;
+			c.a.p.z -= c.uz * c.over;
+			c.b.p.x += c.ux * c.over;
+			c.b.p.z += c.uz * c.over;
+		}
+		const dv = new Map();
+		const acc = (o) => {
+			let r = dv.get(o);
+			if (!r) {
+				r = { vx: 0, vz: 0, wx: 0, wy: 0, wz: 0 };
+				dv.set(o, r);
+			}
+			return r;
+		};
+		for (let it = 0; it < 12; it++) {
+			let any = false;
+			dv.clear();
+			for (const c of pairs) {
+				const { a, b, ux, uz } = c;
+				const rel = (a.v.x - b.v.x) * ux + (a.v.z - b.v.z) * uz;
+				if (rel <= 1e-9) {
+					continue;
+				}
+				any = true;
+				const J = ((1 + E_BALL) / 2) * rel;
+				const da = acc(a);
+				const db = acc(b);
+				da.vx -= J * ux;
+				da.vz -= J * uz;
+				db.vx += J * ux;
+				db.vz += J * uz;
+				ballFriction(a, b, ux, uz, J, da, db); // 0.69.0: throw a prenos falše
+				if (!c.hit) {
+					c.hit = true;
+					a.ck = b.ck = 0;
+					if (this.firstContact === null && (a.kind === 'white' || b.kind === 'white')) {
+						this.firstContact = a.kind === 'white' ? b : a;
+						const wb = a.kind === 'white' ? a : b;
+						this.firstAt = { x: wb.p.x, z: wb.p.z }; // poloha bielej pri prvom zásahu (tutoriál: stop, falše)
+					}
+					this.events.push({ type: 'ball', a: a.id, b: b.id, speed: rel });
+				}
+			}
+			if (!any) {
+				break;
+			}
+			for (const [o, r] of dv) {
+				o.v.x += r.vx;
+				o.v.z += r.vz;
+				o.w.x += r.wx;
+				o.w.y += r.wy;
+				o.w.z += r.wz;
+				o.moving = true;
+			}
+		}
+	}
 }
 
 /**
@@ -374,7 +426,7 @@ export class Physics {
  * pomalom šmyku väčšie (Alciatore: μ = 0,01 + 0,108·e^(−1,088·v)), preto pomalé rezy hádžu viac ako rýchle.
  * Impulz je obmedzený μ × normálový impulz aj tým, koľko treba na zastavenie šmyku (rovnaké gule: |šmyk| / 7).
  */
-function ballFriction(a, b, ux, uz, J) {
+function ballFriction(a, b, ux, uz, J, da, db) {
 	// rýchlosť povrchu v bode dotyku: v + ω × r; pre a je r = R·u, pre b je r = −R·u (u je vodorovný)
 	const sax = a.v.x + R * a.w.y * uz;
 	const say = R * (a.w.z * ux - a.w.x * uz);
@@ -398,21 +450,21 @@ function ballFriction(a, b, ux, uz, J) {
 	const ey = gy / g;
 	const ez = gz / g;
 	// pohyb: a sa brzdí v smere šmyku, b sa ťahá (zvislú zložku zachytí súkno)
-	a.v.x -= jt * ex;
-	a.v.z -= jt * ez;
-	b.v.x += jt * ex;
-	b.v.z += jt * ez;
+	da.vx -= jt * ex;
+	da.vz -= jt * ez;
+	db.vx += jt * ex;
+	db.vz += jt * ez;
 	// rotácia: Δω = −(5·jt / (2R)) · (u × e), rovnako pre obe gule
 	const k = (5 * jt) / (2 * R);
 	const cx = -uz * ey;
 	const cy = uz * ex - ux * ez;
 	const cz = ux * ey;
-	a.w.x -= k * cx;
-	a.w.y -= k * cy;
-	a.w.z -= k * cz;
-	b.w.x -= k * cx;
-	b.w.y -= k * cy;
-	b.w.z -= k * cz;
+	da.wx -= k * cx;
+	da.wy -= k * cy;
+	da.wz -= k * cz;
+	db.wx -= k * cx;
+	db.wy -= k * cy;
+	db.wz -= k * cz;
 }
 
 /** Trenie súkna: kĺzanie mení rýchlosť aj rotáciu, kým sa guľa nezačne kotúľať; potom valivé trenie. */
@@ -455,18 +507,30 @@ function friction(b, h) {
 		}
 	} else {
 		const s = Math.hypot(v.x, v.z);
-		const dec = MU_ROLL * G * h;
+		// 0.69.3 vlas: proti vlasu (−x) väčší odpor, s vlasom menší
+		const along = s > 1e-6 ? v.x / s : 0;
+		const dec = MU_ROLL * (1 - NAP_ROLL * along) * G * h;
 		if (s <= dec) {
 			v.x = v.z = 0;
 		} else {
 			v.x -= (v.x / s) * dec;
 			v.z -= (v.z / s) * dec;
+			// vlas unáša pomalú guľu idúcu naprieč k čiernemu koncu a stáča bočnú falšu (s vlasom na stranu falše)
+			const cross = Math.abs(v.z) / s;
+			const slow = Math.max(0, 1 - s / 0.6);
+			v.x += NAP_DRIFT * cross * slow * h;
+			if (w.y) {
+				const lat = NAP_SIDE * w.y * along * h; // kladná falša (pravá) s vlasom → doprava, proti vlasu doľava
+				const rx = -v.z / s;
+				const rz = v.x / s;
+				v.x += lat * rx;
+				v.z += lat * rz;
+			}
 		}
 		w.z = -v.x / R;
 		w.x = v.z / R;
 	}
-	// bočná falša ubúda (trenie v mieste dotyku so súknom)
-	w.y *= Math.exp(-SPIN_DECAY * h * 0.12);
+	// bočná falša ubúda rovnomerne (trecí moment plôšky dotyku so súknom)
 	const sd = SPIN_DECAY * h;
 	w.y = Math.abs(w.y) <= sd ? 0 : w.y - Math.sign(w.y) * sd;
 	if (Math.hypot(v.x, v.z) < 0.004 && Math.hypot(ux, uz) < 0.004) {
@@ -501,23 +565,76 @@ function cushionHit(b, c, events) {
 	if (vn >= 0) {
 		return;
 	}
-	// odraz: normálová zložka sa otočí a zmenší, dotyčnicová ostane
-	b.v.x -= (1 + E_CUSHION) * vn * nx;
-	b.v.z -= (1 + E_CUSHION) * vn * nz;
-	// bočná falša: povrch gule v mieste dotyku sa šmýka po mantineli a posunie ju do strany
-	// bod dotyku r = -n·R, rýchlosť povrchu s = ω × r (len zložka y rotácie mení dotyčnicu)
+	// 0.69.3 odraz podľa modelu s nosom mantinelu nad stredom gule (Mathavan a kol.): nos je H_CUSHION nad súknom,
+	// guľa sa ho dotkne nad stredom pod uhlom θ (sin θ = (H − R) / R). Náraz tlačí guľu do mantinelu aj dolu do
+	// súkna; trenie o nos mantinelu a o súkno mení dotyčnicovú rýchlosť a rotáciu (bočná falša mení uhol odrazu,
+	// horná a spodná rotácia sa čiastočne otočí). Pružnosť klesá so silou nárazu.
+	const sn = (H_CUSHION - R) / R;
+	const cs = Math.sqrt(1 - sn * sn);
+	const vin = -vn;
+	const e = Math.max(E_CUSHION_FAST, E_CUSHION_SLOW - 0.04 * vin);
+	// normála nárazu N = cs·n − sn·ŷ (n do stola); impulz na jednotku hmotnosti P
+	const P = (1 + e) * vin * cs;
 	const tx = -nz;
 	const tz = nx;
-	// pre ω = (0, ω_y, 0) a r = -n·R vychádza s = ω_y·R·t (t = dotyčnica); trenie tlačí guľu opačne
-	const sy = b.w.y * R;
-	const grip = CUSHION_SPIN * Math.min(1, -vn / 1.5 + 0.3);
-	b.v.x -= grip * sy * tx;
-	b.v.z -= grip * sy * tz;
-	b.w.y *= 0.55;
+	const w = b.w;
+	const v0x = b.v.x;
+	const v0z = b.v.z;
+	// bod dotyku s nosom r_c = −R·cs·n + R·sn·ŷ; rýchlosť povrchu v + ω × r_c
+	const rcx = -R * cs * nx;
+	const rcy = R * sn;
+	const rcz = -R * cs * nz;
+	let sx = v0x + (w.y * rcz - w.z * rcy);
+	let sy = w.z * rcx - w.x * rcz;
+	let sz = v0z + (w.x * rcy - w.y * rcx);
+	// len zložka kolmá na N (šmyk po nose mantinelu)
+	const Nx = cs * nx;
+	const Ny = -sn;
+	const Nz = cs * nz;
+	const sN = sx * Nx + sy * Ny + sz * Nz;
+	sx -= sN * Nx;
+	sy -= sN * Ny;
+	sz -= sN * Nz;
+	const s1 = Math.hypot(sx, sy, sz);
+	// trenie na súkne pod guľou: prítlak = zvislá časť P, šmyk bodu dotyku r_t = −R·ŷ
+	const tsx = v0x + R * w.z;
+	const tsz = v0z - R * w.x;
+	const s2 = Math.hypot(tsx, tsz);
+	let fx = 0;
+	let fy = 0;
+	let fz = 0;
+	let gx = 0;
+	let gz = 0;
+	if (s1 > 1e-6) {
+		const f = Math.min(MU_CUSHION * P, s1 / 3.5);
+		fx = (-f * sx) / s1;
+		fy = (-f * sy) / s1;
+		fz = (-f * sz) / s1;
+	}
+	if (s2 > 1e-6) {
+		const g = Math.min(MU_SLIDE * P * sn, s2 / 3.5);
+		gx = (-g * tsx) / s2;
+		gz = (-g * tsz) / s2;
+	}
+	// pohyb: normálový impulz (vodorovná časť) + trenie (vodorovné časti)
+	b.v.x += P * Nx + fx + gx;
+	b.v.z += P * Nz + fz + gz;
+	// rotácia: Δω = (5 / (2R²)) · Σ r × F
+	const kk = 5 / (2 * R * R);
+	// r_c × f
+	w.x += kk * (rcy * fz - rcz * fy);
+	w.y += kk * (rcz * fx - rcx * fz);
+	w.z += kk * (rcx * fy - rcy * fx);
+	// r_t × g, r_t = (0, −R, 0)
+	w.x += kk * (-R * gz);
+	w.z += kk * (R * gx);
+	// odraz nesmie ostať smerom do mantinelu
+	const vn2 = b.v.x * nx + b.v.z * nz;
+	if (vn2 < 0.02 * vin) {
+		b.v.x += (0.02 * vin - vn2) * nx;
+		b.v.z += (0.02 * vin - vn2) * nz;
+	}
 	b.ck = 0;
-	// mantinel zastaví aj časť hornej/spodnej rotácie
-	b.w.x *= 0.7;
-	b.w.z *= 0.7;
 	b.moving = true;
 	events.push({ type: 'cushion', a: b.id, speed: -vn });
 }
