@@ -2451,17 +2451,13 @@ export function start(root, config = {}) {
 		if (view && view !== 'chalk') {
 			return _t('Príslušenstvo (krieda, nádstavce, predĺženie) je len pri stole: vráť sa do hry za tágo.');
 		}
-		if (game.match && game.match.turn !== game.match.me) {
-			return _t('Príslušenstvo až keď si na rade.');
-		}
-		if (game.state === 'moving') {
-			return _t('Počkaj, kým gule zastanú.');
-		}
-		if (game.state === 'place') {
+		// 0.68.5: príslušenstvo (hlavne krieda) aj mimo ťahu a kým sa gule kotúľajú; nádstavce sa dajú vziať len pri mierení
+		const myTurn = !game.match || game.match.turn === game.match.me;
+		if (game.state === 'place' && myTurn) {
 			return _t('Najprv polož bielu.');
 		}
-		if (game.state !== 'aim' || !game.cue.on || chalkT >= 0) {
-			return _t('Príslušenstvo (krieda, nádstavce, predĺženie) je len pri stole, keď mieriš.');
+		if (chalkT >= 0 || chairChalkEnd) {
+			return _t('Práve kriedeš tágo.');
 		}
 		return '';
 	};
@@ -3797,7 +3793,7 @@ export function start(root, config = {}) {
 				can[k] = sp && !!spiderSpot(game.cue, game.dir, game.balls, RESTS[k].tilt, k);
 			}
 			ui.openTools(true, {
-				chalk: mine,
+				chalk: !game.spectating, // 0.68.5: kriedovať aj mimo ťahu
 				rests: Object.keys(RESTS).map((k) => ({ kind: k, name: RESTS[k].name, ok: can[k], on: spiderOn && restKind === k })),
 				restNote: !mine ? _t('Nádstavec sa dá vziať, keď mieriš.') : Object.values(can).some(Boolean) ? '' : _t('Za bielou nie je miesto na nádstavec (mantinel alebo guľa tesne za bielou).'),
 				rack: !game.match ? (game.solo ? _t('Nový frame') : _t('Nové postavenie gúľ')) : '',
@@ -3915,7 +3911,24 @@ export function start(root, config = {}) {
 			if (!freeMouse) {
 				controls.capture();
 			}
-			enterView('chalk');
+			if (game.state === 'aim' && !game.spectating) {
+				enterView('chalk');
+				return;
+			}
+			// 0.68.5: nakriedovať sa dá aj mimo ťahu – krieda platí na ďalšie údery
+			if (game.spectating) {
+				return;
+			}
+			if (view === 'chair' && venue === 'league') {
+				actions.chairChalk();
+				return;
+			}
+			sound.unlock && sound.unlock();
+			sound.fx('chalk', { pos: cue.pivot.position });
+			chalk = CHALK_SHOTS;
+			ui.setChalk(chalk);
+			updateScore();
+			ui.toast(_t('Tágo je nakriedované na ďalšie údery.'));
 		},
 		spiderPick: (kind) => {
 			ui.openTools(false);

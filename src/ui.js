@@ -2551,7 +2551,11 @@ export class UI {
 			return;
 		}
 		this._tools = { toolChalk: !!o.chalk, rackNew: !!o.rack, cueExt: true, cueExtOff: !!o.ext };
-		B.innerHTML = _t('<h3>Príslušenstvo (F3)</h3><p class="mysn-note">Krieda, nádstavce a predĺženie tága</p>');
+		B.innerHTML = '';
+		// 0.68.5: nadpis a ✕ v jednom riadku, ✕ vpravo a zvislo v strede nadpisu
+		const head = h('div', 'mysn-tools-head', '<h3>' + _t('Príslušenstvo (F3)') + '</h3>');
+		B.appendChild(head);
+		B.appendChild(h('p', 'mysn-note', _t('Krieda, nádstavce a predĺženie tága')));
 		// 0.62.5: ✕ na zatvorenie okna (ako F3 alebo modrý štvorček)
 		const x = h('button', 'mysn-panel-x', '✕');
 		x.type = 'button';
@@ -2560,7 +2564,7 @@ export class UI {
 			e.stopPropagation();
 			this.opts.onAction('tools');
 		});
-		B.prepend(x);
+		head.appendChild(x);
 		const row = (n, label, act, ok, value) => {
 			const b = this.button(`<b>${n}</b> ${label}`, act, '', value);
 			b.disabled = !ok;

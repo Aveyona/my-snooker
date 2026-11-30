@@ -665,6 +665,9 @@ body.mysn-page { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans
 /* Ponuka F3: krieda, pavúk, nové postavenie gúľ */
 .mysn-tools-menu { width: min(360px, calc(100% - 32px)); display: flex; flex-direction: column; gap: 8px; }
 .mysn-tools-menu .mysn-btn { text-align: left; }
+.mysn-tools-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mysn-tools-head h3 { margin: 0; }
+.mysn-tools-head .mysn-panel-x { position: static; float: none; margin: 0; flex: none; }
 .mysn-tools-menu .mysn-btn b { display: inline-block; min-width: 18px; color: #d4a72c; }
 .mysn-tools-menu .mysn-btn:disabled { opacity: .45; }
 .mysn-tools-menu .mysn-note { margin: -4px 0 2px; font-size: 12px; }

@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.68.5', '30. 11. 2026', 'Príslušenstvo (F3) aj mimo ťahu: nakriedovať tágo sa dá kedykoľvek pri stole (platí na ďalšie údery), predĺženie tága tiež; nádstavce len pri mierení. ✕ v okne je vpravo v riadku s nadpisom.' ),
 		array( '0.68.4', '30. 11. 2026', 'Tutoriál lekcia 10 massé: úloha sa splní len pri tágu zdvihnutom aspoň na 40° a údere do ľavej časti bielej; inak hra povie, čo chýbalo.' ),
 		array( '0.68.3', '30. 11. 2026', 'Liga: súkromný chat hráčov partie (záložka 🔒 Hráči) popri chate zápasu s divákmi. Diváci ho nevidia, ukladá sa k partii; v histórii a prehrávači ho vidia len hráči partie a administrátor.' ),
 		array( '0.68.2', '30. 11. 2026', 'Prezývku v lige si hráč môže zmeniť len raz za 60 dní (po zmene má 15 minút na úpravu). Správca webu bez obmedzenia.' ),
