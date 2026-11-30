@@ -440,7 +440,7 @@ export class Game extends Training {
 			})(),
 		};
 		// hlásenie rozhodcu (všetci klienti ho dostanú so stavom): faul a body, voľná guľa, koniec framu a zápasu
-		st.call = { foul: res.foul ? res.penalty : 0, miss: res.miss ? 1 : 0, free: !!res.state.free && !res.state.over, frame: !!fr, over: !!res.state.over };
+		st.call = { foul: res.foul ? res.penalty : 0, miss: res.miss ? 1 : 0, mfw: res.state.mf && res.state.mf.n === 2 ? 1 : 0, free: !!res.state.free && !res.state.over, frame: !!fr, over: !!res.state.over };
 		// hlas rozhodcu (0.12.0): body v sérii, remíza (čierna späť), frame ball a potrebné snookery hráča na rade
 		if (!res.foul && res.points > 0 && !m.training) {
 			st.call.brk = res.state.turn === m.me ? res.state.brk : m.rules.brk + res.points;

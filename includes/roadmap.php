@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.68.1', '30. 11. 2026', 'Rozhodca hlási Foul and a miss (s bodmi 4 až 7) a po druhom miss pri voľnej ceste na plný zásah varuje, že ďalší miss znamená prehru framu. Nové zvuky v Zvukoch → Rozhodca.' ),
 		array( '0.68.0', '30. 11. 2026', 'Pravidlá: foul and a miss podľa WPBSA. Gule sa vracajú len pri miss (netrafená povolená guľa, nikto nepotrebuje snookre, alebo bola voľná cesta na plný zásah); pri obyčajnom faule sa hrá z miesta, kde gule ležia. Voľba po faule: Hrám ja / Nech hrá znova / Vrátiť gule (len pri miss). Pri voľnej ceste na plný zásah po 2. miss varovanie, po 3. frame pre súpera.' ),
 		array( '0.67.9', '30. 11. 2026', 'Mobil: ikonka Vyhľadať zápas v menu je zelená ako Liga.' ),
 		array( '0.67.8', '30. 11. 2026', 'Menu: tlačidlo Vyhľadať zápas je viditeľné hneď po načítaní (registrácia v lige ide so stránkou), menu už neblikne.' ),

@@ -6652,9 +6652,15 @@ export function start(root, config = {}) {
 		if (c.time) {
 			say('ref-time', t);
 		}
+		const has = (id) => !!(sound.cfg[id] && sound.cfg[id].urls && sound.cfg[id].urls.length);
 		if (c.foul) {
+			// 0.68.1: foul and a miss má vlastný hlas (s bodmi, bez bodov, inak obyčajný faul)
+			const mi = 'ref-miss-' + c.foul;
 			const id = 'ref-foul-' + c.foul;
-			say(sound.cfg[id] && sound.cfg[id].urls && sound.cfg[id].urls.length ? id : 'ref-foul', t);
+			say(c.miss && has(mi) ? mi : c.miss && has('ref-miss') ? 'ref-miss' : has(id) ? id : 'ref-foul', t);
+		}
+		if (c.mfw) {
+			say('ref-misswarn', t);
 		}
 		if (c.brk && !c.foul) {
 			refVoice.sayBreak(c.brk, t);
