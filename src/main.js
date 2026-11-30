@@ -40,7 +40,7 @@ import { buildRackTriangle, rackLayout } from './rackTriangle.js';
 import { Replay } from './replay.js';
 import { CHALKS, chalkById } from './chalks.js';
 import { ChalkMarks } from './chalkMarks.js';
-import { CUES, cueById, ownCueSpec, TIP_COLORS, tipInaccuracy, extInaccuracy, cueGrip, REACH, CUE_EXTS } from './cues.js';
+import { CUES, cueById, ownCueSpec, TIP_COLORS, tipInaccuracy, extInaccuracy, cueGrip, REACH, CUE_EXTS, buildCueMesh } from './cues.js';
 import { fpRegister } from './fp.js';
 import { Snaps } from './snaps.js';
 import { Physics, strike } from './physics.js';
@@ -2171,6 +2171,68 @@ export function start(root, config = {}) {
 	chalkMesh.rotation.order = 'YXZ'; // pootáčanie okolo osi tága
 	const LIFT = { up: 0.1, back: 0.22 }; // pri kriedovaní sa tágo zdvihne nad guľu a odtiahne
 	scene.add(chalkMesh);
+	// 0.68.6 kriedovanie mimo ťahu: hráč stojí, tágo drží šikmo pred sebou (pred kamerou) a krieda šúcha špičku
+	const STAND_T = 2.6;
+	const stand = { g: new THREE.Group(), chalk: chalkMesh.clone(), specId: '', t0: -1 };
+	stand.g.visible = false;
+	stand.chalk.visible = false;
+	scene.add(stand.g, stand.chalk);
+	const standChalk = () => {
+		if (cueSpec && cueSpec.id !== stand.specId) {
+			stand.g.clear();
+			const m = buildCueMesh(cueSpec, false);
+			m.traverse((o) => {
+				if (o.isMesh) {
+					o.frustumCulled = false;
+				}
+			});
+			stand.g.add(m);
+			stand.specId = cueSpec.id;
+		}
+		stand.t0 = performance.now();
+		sound.unlock && sound.unlock();
+		setTimeout(() => sound.fx('chalk', { pos: rig.camera.position }), 700);
+	};
+	const _sv = { f: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3(), ax: new THREE.Vector3(), tip: new THREE.Vector3(), X: new THREE.Vector3(1, 0, 0), Y: new THREE.Vector3(0, 1, 0) };
+	const standTick = () => {
+		if (stand.t0 < 0) {
+			return;
+		}
+		const t = (performance.now() - stand.t0) / 1000;
+		if (t >= STAND_T) {
+			stand.t0 = -1;
+			stand.g.visible = false;
+			stand.chalk.visible = false;
+			chalk = CHALK_SHOTS;
+			ui.setChalk(chalk);
+			updateScore();
+			ui.toast(_t('Tágo je nakriedované na ďalšie údery.'));
+			return;
+		}
+		const cam = rig.camera;
+		const q = cam.quaternion;
+		const { f, r, u, ax, tip } = _sv;
+		f.set(0, 0, -1).applyQuaternion(q);
+		r.set(1, 0, 0).applyQuaternion(q);
+		u.set(0, 1, 0).applyQuaternion(q);
+		const ease = (x) => x * x * (3 - 2 * x);
+		const show = ease(Math.max(0, Math.min(1, t / 0.4, (STAND_T - t) / 0.4)));
+		// špička kúsok vpravo pred očami, tágo šikmo dole k sebe a doprava (ako keď hráč stojí a kriedu)
+		tip.copy(cam.position).addScaledVector(f, 0.5).addScaledVector(r, 0.1).addScaledVector(u, -0.02 - (1 - show) * 0.35);
+		ax.copy(u).multiplyScalar(-0.9).addScaledVector(f, -0.28).addScaledVector(r, 0.32).normalize(); // od špičky k rukoväti
+		stand.g.visible = true;
+		stand.g.position.copy(tip);
+		stand.g.quaternion.setFromUnitVectors(_sv.Y, ax);
+		// krieda: príde zhora na špičku, šúcha (krúživo sa pootáča) a odíde
+		const near = ease(Math.max(0, Math.min(1, (t - 0.5) / 0.35, (STAND_T - 0.5 - t) / 0.35)));
+		const rub = t > 0.85 && t < STAND_T - 0.85 ? 1 : 0;
+		const a = t * 12;
+		const up = ax.clone().negate(); // od rukoväti ku špičke
+		stand.chalk.visible = near > 0.01;
+		stand.chalk.position.copy(tip).addScaledVector(up, CH.s / 2 - CH.d + 0.002 + (1 - near) * 0.09).addScaledVector(r, Math.cos(a) * 0.0015 * rub).addScaledVector(f, Math.sin(a) * 0.0015 * rub);
+		stand.chalk.quaternion.setFromUnitVectors(_sv.X, up);
+		stand.chalk.rotateX(rub * Math.sin(a * 0.5) * 0.6);
+	};
 	const updateScore = () => {
 		const m = game.match;
 		const match =
@@ -2456,7 +2518,7 @@ export function start(root, config = {}) {
 		if (game.state === 'place' && myTurn) {
 			return _t('Najprv polož bielu.');
 		}
-		if (chalkT >= 0 || chairChalkEnd) {
+		if (chalkT >= 0 || chairChalkEnd || stand.t0 >= 0) {
 			return _t('Práve kriedeš tágo.');
 		}
 		return '';
@@ -3923,12 +3985,7 @@ export function start(root, config = {}) {
 				actions.chairChalk();
 				return;
 			}
-			sound.unlock && sound.unlock();
-			sound.fx('chalk', { pos: cue.pivot.position });
-			chalk = CHALK_SHOTS;
-			ui.setChalk(chalk);
-			updateScore();
-			ui.toast(_t('Tágo je nakriedované na ďalšie údery.'));
+			standChalk(); // tágo a krieda pred kamerou, krieda platí po skončení animácie
 		},
 		spiderPick: (kind) => {
 			ui.openTools(false);
@@ -7433,6 +7490,7 @@ export function start(root, config = {}) {
 				cueSpec = specFor(cueSpec.id);
 			}
 		}
+		standTick();
 		if (chairChalkEnd && performance.now() >= chairChalkEnd) {
 			chairChalkEnd = 0;
 			chalk = CHALK_SHOTS; // nakriedované v kresle: platí na ďalšie údery
