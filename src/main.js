@@ -2131,7 +2131,7 @@ export function start(root, config = {}) {
 		renderer.shadowMap.autoUpdate = sh;
 	};
 	const CHALK_SHOTS = 3; // nakriedovaná špička vydrží 3 údery
-	const CHALK_SPIN = 0.2; // bez kriedy má miesto úderu len pätinu účinku (s kriedou 5x viac)
+	const CHALK_SPIN = 0.6; // 0.68.9: bez kriedy má miesto úderu 60 % účinku (s kriedou naplno)
 	let chalk = 0;
 	let chalkT = -1; // priebeh kriedovania (sekundy), -1 = nekriedi sa
 	let chairChalkEnd = 0; // kriedovanie v kresle: kedy skončí (performance.now), 0 = nekriedi sa
@@ -2668,9 +2668,9 @@ export function start(root, config = {}) {
 		const wearK = tip.wear < 0.7 ? 1 : 1 - Math.min(1, (tip.wear - 0.7) / 0.3) * 0.5;
 		// tvrdosť špičky: najväčšia sila tága; mäkká špička lepšie drží falše
 		let power = Math.min(1, rawPower * cueSpec.power * TK.power);
-		// krieda: nakriedovaná špička prenesie miesto úderu (falšu) naplno, bez kriedy len pätinu
-		// napitá voda (0.27.0): falša 15x oproti úderu bez kriedy (s kriedou 3x viac, bez kriedy 11x), jeden úder
-		const wk = waterNext ? (chalk > 0 ? 3 : 11) : 1;
+		// krieda: nakriedovaná špička prenesie miesto úderu (falšu) naplno, bez kriedy 60 %
+		// napitá voda (0.27.0): falša s kriedou 3x, bez kriedy 4x (spolu 2,4x – stále slabšie ako s kriedou), jeden úder
+		const wk = waterNext ? (chalk > 0 ? 3 : 4) : 1;
 		const k = cueSpec.grip * (chalk > 0 ? 1 : CHALK_SPIN) * TK.spin * wearK * wk;
 		let side = stretchDeg ? 0 : spin.side * k; // natiahnutý úder: bez falše, len stredom
 		let top = stretchDeg ? 0 : spin.top * k;

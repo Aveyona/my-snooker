@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.68.9', '30. 11. 2026', 'Miesto úderu bez kriedy: falša funguje na 60 % (doteraz len 20 %), s kriedou naplno.' ),
 		array( '0.68.8', '30. 11. 2026', 'Príslušenstvo (F3): časť Stôl s Novým framom je pod posledným tlačidlom, nad popismi.' ),
 		array( '0.68.7', '30. 11. 2026', 'Príslušenstvo (F3): Nový frame / Nové postavenie gúľ je v samostatnej časti Stôl úplne dole (kláves 8).' ),
 		array( '0.68.6', '30. 11. 2026', 'Kriedovanie mimo ťahu: pred kamerou sa ukáže tágo držané šikmo ako v stoji a krieda šúcha špičku; krieda platí po skončení animácie.' ),
