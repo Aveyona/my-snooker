@@ -4386,7 +4386,8 @@ export function start(root, config = {}) {
 		leagueSeek: () => {
 			try {
 				// menu sa stavia už v konštruktore UI, keď online ešte nie je deklarované
-				return online && leagueData && leagueData.registered && myCues.selected.length ? (online.queueing ? 'on' : 'off') : null;
+				const reg = leagueData ? leagueData.registered : !!config.league; // 0.67.8: registrácia hneď zo stránky, bez čakania na údaje ligy
+				return user && reg && myCues.selected.length ? (online && online.queueing ? 'on' : 'off') : null;
 			} catch (e) {
 				return null;
 			}

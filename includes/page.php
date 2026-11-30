@@ -160,6 +160,7 @@ function mysn_render( $preview ) {
 		'live'     => $user && mysn_live_ws() ? array( 'ws' => mysn_live_ws(), 'chan' => mysn_live_chan( (int) $user['id'] ) ) : null,
 		// rola (admin alebo mod = správca hry) a id všetkých správcov: hra prijme ich neviditeľné sledovanie
 		'role'     => $user ? mysn_role() : '',
+		'league'   => $user && mysn_player( (int) $user['id'] ) ? 1 : 0, // registrovaný v lige: menu hneď ukáže Vyhľadať zápas
 		'staff'    => mysn_staff_ids(),
 		// admini (správcovia webu): na menovke pri kresle na štadióne majú pod menom ADMIN
 		'crowd'    => function_exists( 'mysn_crowd_config' ) ? mysn_crowd_config() : null, // publikum a Rudo (administrácia Publikum a Rudo)

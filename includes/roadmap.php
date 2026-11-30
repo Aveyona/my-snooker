@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.67.8', '30. 11. 2026', 'Menu: tlačidlo Vyhľadať zápas je viditeľné hneď po načítaní (registrácia v lige ide so stránkou), menu už neblikne.' ),
 		array( '0.67.7', '30. 11. 2026', 'Oprava: tlačidlo Vyhľadať zápas sa v menu neukazovalo – menu sa po načítaní ligy neprekreslilo.' ),
 		array( '0.67.6', '30. 11. 2026', 'Oprava 0.67.5: hra sa pri štarte nespustila (čierna obrazovka) – tlačidlo Vyhľadať zápas sa pýtalo na online pripojenie skôr, než existovalo.' ),
 		array( '0.67.5', '30. 11. 2026', 'Menu: pod Ligou tlačidlo Vyhľadať zápas (registrovaný hráč s vybranými tágami), počas hľadania Zrušiť vyhľadávanie; Rooms vidí len administrátor.' ),
