@@ -152,8 +152,8 @@ export const ELEV_MAX = 80;
 export const ELEV_BASE = 4;
 const CURVE_K = 2.5; // zosilnenie bočného trenia pri swerve a massé (0.30.9)
 // 0.69.0: aj pri najnižšom tágu (zadok tága je vždy nad mantinelom) je os falše trochu naklonená, takže biela
-// s bočnou falšou ide jemným postupným oblúkom na stranu falše (asi 4 až 6 cm na 2 m pri plnej falši)
-const SWERVE_BASE = (1 * Math.PI) / 180;
+// s bočnou falšou ide jemným postupným oblúkom na stranu falše (asi 1,5 až 2,5 cm na 2 m pri plnej falši)
+const SWERVE_BASE = (0.4 * Math.PI) / 180; // 0.69.1: slabší (pôvodne 1°)
 
 /**
  * Úder tágom do bielej. dir = uhol smeru (radiány, 0 = +x), power 0..1, side a top -1..1 (miesto na guli:
