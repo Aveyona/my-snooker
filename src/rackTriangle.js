@@ -3,7 +3,7 @@
  * Model leží na súkne: stred je v ťažisku trojuholníka červených, vrchol smeruje k ružovej (-x), spodok v y = 0.
  */
 import * as THREE from 'three';
-import { R, SPOTS } from './physics.js';
+import { R, SPOTS } from './geometry.js';
 
 /** Poloha trojuholníka červených: vrchol (stred prvej gule) a vzdialenosť radov (ako createRack). */
 export function rackLayout() {

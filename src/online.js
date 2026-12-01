@@ -5,7 +5,7 @@
  * po obnovení stránky sa rozohraná partia načíta zo servera a pokračuje sa v nej.
  */
 import { Rtc, setIce, rtcSelfTest } from './rtc.js';
-import { snapshot } from './physics.js';
+import { snapshot } from './geometry.js';
 import { fpAnswer } from './fp.js';
 import { ROT } from './rot.js';
 import { _t } from './i18n.js';

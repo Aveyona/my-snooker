@@ -1,10 +1,10 @@
 // Kontrola férovej hry v prehliadači (0.36.0). Nie je nepriestrelná (kód beží u hráča); zbiera signály, ktoré
 // vyhodnotí server: úder bez ruky (zavolaný priamo z kódu), cudzie plátno nad hrou (čiary predikcie), prepísané
 // funkcie hry a priebeh mierenia pred úderom.
-import { Physics } from './physics.js';
+import { RemotePhysics } from './remotePhysics.js';
 
-const P_STEP = Physics.prototype.step;
-const P_ADV = Physics.prototype.advance;
+const P_STEP = RemotePhysics.prototype.start;
+const P_ADV = RemotePhysics.prototype.advance;
 
 // 0.40.0: údaje k úderu sú len v tomto module (nie na objekte hry), z konzoly sa nedajú zapísať
 let pending = null;
@@ -104,7 +104,7 @@ export class Integrity {
 		if (g && (Object.prototype.hasOwnProperty.call(g, 'shoot') || (this._shoot && Object.getPrototypeOf(g).shoot !== this._shoot))) {
 			t |= 1;
 		}
-		if (Physics.prototype.step !== P_STEP || Physics.prototype.advance !== P_ADV) {
+		if (RemotePhysics.prototype.start !== P_STEP || RemotePhysics.prototype.advance !== P_ADV) {
 			t |= 2;
 		}
 		return t;

@@ -117,6 +117,7 @@ function mysn_admin_matches_page() {
 			array(
 				'rest'  => esc_url_raw( rest_url( 'my-snooker/v1/' ) ),
 				'nonce' => wp_create_nonce( 'wp_rest' ),
+				'sim'   => mysn_sim_cfg(), // 0.70.0: údery prehrávača počíta server
 			)
 		) . ';',
 		'before'

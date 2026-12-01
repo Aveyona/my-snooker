@@ -4,7 +4,7 @@
  * pri údere, takže hra nezasekáva. Najstaršie stopy sa prepisujú, nový frame ich zmaže.
  */
 import * as THREE from 'three';
-import { R } from './physics.js';
+import { R } from './geometry.js';
 
 export class ChalkMarks {
 	constructor(scene, max = 160) {

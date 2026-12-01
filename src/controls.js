@@ -14,7 +14,7 @@
  *  Úder: ťahanie myšou (dôležitá súčasť hry; na mobile ťahanie prstom). Medzerník: voľná kamera.
  */
 import * as THREE from 'three';
-import { R } from './physics.js';
+import { R } from './geometry.js';
 import { strokePx, fineDefault } from './cues.js';
 
 export class Controls {

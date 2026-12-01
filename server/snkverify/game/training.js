@@ -2,13 +2,25 @@
  * My Snooker: tréning (etapa 1). Bez pravidiel: hráč skúša údery, farebné gule sa vracajú na spoty,
  * spadnutá biela sa kladie do D, úder sa dá vrátiť. Neobsahuje nič z kreslenia, dá sa testovať v Node.
  */
-import { createRack, snapshot, restore, strike, Physics, COLOURS, SPOTS, BAULK_X, inD, freeSpot, R, D_R } from './physics.js';
+import { createRack, snapshot, restore, COLOURS, SPOTS, BAULK_X, inD, freeSpot, R, D_R } from './geometry.js';
+
+/**
+ * 0.70.0: fyzika je zameniteľná. Na serveri je to simulácia (physics.js), v hre vzdialená fyzika, ktorá úder
+ * pošle na server a prehrá dráhy gúľ, ktoré vráti. Nastaví sa raz cez setEngine(balls => engine).
+ */
+let engineOf = null;
+export function setEngine(fn) {
+	engineOf = fn;
+}
 import { _t } from './i18n.js';
 
 export class Training {
 	constructor() {
 		this.balls = createRack();
-		this.physics = new Physics(this.balls);
+		if (!engineOf) {
+			throw new Error('My Snooker: fyzika nie je nastavená (setEngine).');
+		}
+		this.physics = engineOf(this.balls);
 		this.state = 'aim'; // aim | moving | place
 		this.dir = 0; // smer mierenia (0 = k hornému mantinelu)
 		this.history = [];
@@ -33,8 +45,19 @@ export class Training {
 		}
 	}
 
+	/** 0.70.0: obnovenie polôh zvonka (stav zo servera, sledovanie): prebiehajúce prehrávanie úderu sa zastaví. */
+	restoreBalls(snap) {
+		if (this.physics.abort) {
+			this.physics.abort();
+		}
+		restore(this.balls, snap);
+	}
+
 	/** Nové rozostavenie. */
 	reset() {
+		if (this.physics.abort) {
+			this.physics.abort();
+		}
 		const fresh = createRack();
 		for (let i = 0; i < fresh.length; i++) {
 			Object.assign(this.balls[i], fresh[i]);
@@ -58,14 +81,12 @@ export class Training {
 		if (this.history.length > 30) {
 			this.history.shift();
 		}
-		this.physics.events = [];
-		this.physics.firstContact = null;
 		this.lastPots = [];
 		const shot = { dir: this.dir, power, side, top, cx: this.cue.p.x, cz: this.cue.p.z };
 		if (elev > 0) {
 			shot.e = elev; // uhol tága (0.30.0)
 		}
-		strike(this.cue, this.dir, power, side, top, elev);
+		this.physics.start(this.cue, this.dir, power, side, top, elev);
 		this.stats.shots++;
 		this.state = 'moving';
 		this.message = '';
@@ -79,6 +100,19 @@ export class Training {
 			return [];
 		}
 		const moving = this.physics.advance(dt);
+		if (this.physics.cancelled) {
+			// server úder odmietol: vrátiť stav pred úderom
+			this.physics.cancelled = false;
+			const h = this.history.pop();
+			if (h) {
+				restore(this.balls, h.snap);
+				this.stats = h.stats;
+			}
+			this.state = 'aim';
+			this.message = _t('Server úder nevedel vykonať, skús znova.');
+			this.emit('change');
+			return [];
+		}
 		const ev = this.physics.events;
 		this.physics.events = [];
 		for (const e of ev) {
@@ -250,6 +284,9 @@ export class Training {
 	finish() {
 		if (this.state !== 'moving') {
 			return [];
+		}
+		if (this.physics.skipToEnd && !this.physics.skipToEnd()) {
+			return []; // vzdialená fyzika: dráhy ešte neprišli, preskočí sa hneď po ich príchode
 		}
 		let all = [];
 		for (let i = 0; i < 600 && this.state === 'moving'; i++) {

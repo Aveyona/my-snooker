@@ -9,7 +9,7 @@
 import { takeShotData } from './integrity.js';
 import { _t, _pts } from './i18n.js';
 import { Training } from './training.js';
-import { createRack, snapshot, restore, strike, R } from './physics.js';
+import { createRack, snapshot, restore, R } from './geometry.js';
 import { evaluate, onLabel, newFrame, VALUE, snookered, remaining, fullBall } from './rules.js';
 
 const SOLO_KEY = 'mySnookerSolo';
@@ -55,7 +55,7 @@ export class Game extends Training {
 			}
 		}
 		if (saved && saved.balls && saved.rules && !saved.done) {
-			restore(this.balls, saved.balls);
+			this.restoreBalls(saved.balls);
 			// log = zápis úderov pre overenie serverom (0.11.0); frame rozohraný pred touto verziou ho nemá (null)
 			this.solo = { rules: saved.rules, time: saved.time || 0, shots: saved.shots || 0, fouls: saved.fouls || 0, best: saved.best || 0, done: false, log: Array.isArray(saved.log) ? saved.log : null, fid: saved.fid || newFid(), bn: saved.fid ? saved.bn || 0 : 0 };
 			this.message = _t('Pokračuješ v rozohranom frame.');
@@ -215,7 +215,7 @@ export class Game extends Training {
 			return;
 		}
 		if (st.balls) {
-			restore(this.balls, st.balls);
+			this.restoreBalls(st.balls);
 		} else {
 			const fresh = createRack();
 			for (let i = 0; i < fresh.length; i++) {
@@ -309,10 +309,8 @@ export class Game extends Training {
 		c.p.x = shot.cx;
 		c.p.z = shot.cz;
 		this.dir = shot.dir;
-		this.physics.events = [];
-		this.physics.firstContact = null;
 		this.lastPots = [];
-		strike(c, shot.dir, shot.power, shot.side, shot.top, shot.e || 0);
+		this.physics.start(c, shot.dir, shot.power, shot.side, shot.top, shot.e || 0);
 		this.remote = !own;
 		if (this.match) {
 			this.match.turnAt = 0; // súper vystrelil: časomiera sa zastaví
@@ -336,7 +334,7 @@ export class Game extends Training {
 		const s = this._saved;
 		this.spectating = null;
 		if (s) {
-			restore(this.balls, s.snap);
+			this.restoreBalls(s.snap);
 			for (const b of this.balls) {
 				b.moving = false;
 			}
@@ -351,7 +349,7 @@ export class Game extends Training {
 	/** Divák: stav stola (null = nové rozostavenie). */
 	spectateSet(snap) {
 		if (snap) {
-			restore(this.balls, snap);
+			this.restoreBalls(snap);
 		} else {
 			const fresh = createRack();
 			for (let i = 0; i < fresh.length; i++) {

@@ -3,7 +3,7 @@
  */
 import * as THREE from 'three';
 import { _t } from './i18n.js';
-import { R, L, W, aimTrace } from './physics.js';
+import { R, L, W, aimTrace } from './geometry.js';
 import { buildCueMesh } from './cues.js';
 
 const TILT = THREE.MathUtils.degToRad(4); // tágo je mierne zdvihnuté nad mantinel

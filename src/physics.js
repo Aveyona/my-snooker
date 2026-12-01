@@ -9,11 +9,10 @@
  * Nárazy gúľ sú takmer pružné, mantinely vracajú časť rýchlosti a bočná falša pri náraze zmení uhol odrazu.
  */
 
-export const R = 0.02625; // polomer gule (priemer 52,5 mm)
-export const L = 3.569; // dĺžka hracej plochy
-export const W = 1.778; // šírka hracej plochy
-export const BAULK_X = -L / 2 + 0.737; // čiara baulk
-export const D_R = 0.292; // polomer D
+import { R, L, W, BAULK_X, D_R, JUMP_TOP, JUMP_POWER, ELEV_MAX, COLOURS, SPOTS, POCKETS, CG, MG, createRack, makeBall, snapshot, restore, isJump, aimTrace, inD, freeSpot } from './geometry.js';
+
+// 0.70.0: geometria je v geometry.js (hra aj server); tu je len simulácia, ktorá beží iba na serveri
+export { R, L, W, BAULK_X, D_R, JUMP_TOP, JUMP_POWER, ELEV_MAX, COLOURS, SPOTS, POCKETS, createRack, makeBall, snapshot, restore, isJump, aimTrace, inD, freeSpot };
 export const G = 9.81;
 
 const MU_SLIDE = 0.2; // trenie pri kĺzaní
@@ -30,48 +29,12 @@ const NAP_ROLL = 0.04; // valivé trenie ±4 % podľa smeru
 const NAP_DRIFT = 0.006; // unášanie pomalej gule naprieč (m/s²)
 const NAP_SIDE = 0.00012; // stáčanie falšou (m/s² na rad/s)
 export const V_MAX = 7.0; // najväčšia rýchlosť bielej pri plnej sile (m/s)
-// Skokový úder: tágo zasiahne bielu úplne dole (top ≤ JUMP_TOP) aspoň silou JUMP_POWER, biela vyletí nahor
-export const JUMP_TOP = -0.85;
-export const JUMP_POWER = 0.7;
 const E_TABLE = 0.45; // pružnosť dopadu na súkno (každý odskok menší)
 const H_CUSHION = 0.036; // výška nosa mantinelu nad súknom: vyššie letiaca guľa ho preletí
 
-/** Gule snookeru: názov, farba, body. */
-export const COLOURS = {
-	white: { name: 'Biela', color: 0xf4f1e8, value: 0 },
-	red: { name: 'Červená', color: 0xb3121f, value: 1 },
-	yellow: { name: 'Žltá', color: 0xf2c418, value: 2 },
-	green: { name: 'Zelená', color: 0x0f7a3a, value: 3 },
-	brown: { name: 'Hnedá', color: 0x6b3a1e, value: 4 },
-	blue: { name: 'Modrá', color: 0x1747b5, value: 5 },
-	pink: { name: 'Ružová', color: 0xf08aa8, value: 6 },
-	black: { name: 'Čierna', color: 0x111111, value: 7 },
-};
-
-/** Spoty farebných gúľ. */
-export const SPOTS = {
-	yellow: { x: BAULK_X, z: D_R },
-	green: { x: BAULK_X, z: -D_R },
-	brown: { x: BAULK_X, z: 0 },
-	blue: { x: 0, z: 0 },
-	pink: { x: L / 4, z: 0 },
-	black: { x: L / 2 - 0.324, z: 0 },
-};
 
 /* ---------- Jamky a mantinely ---------- */
 
-const CG = 0.057; // medzera mantinelu pri rohovej jamke (od rohu po koniec mantinelu); turnajové, užšie jamky
-const MG = 0.048; // polovica medzery pri strednej jamke
-
-/** Jamky: stred, polomer zachytenia (keď sa doň dostane stred gule, guľa padne). */
-export const POCKETS = [
-	{ x: -L / 2 - 0.012, z: -W / 2 - 0.012, r: 0.054, corner: true },
-	{ x: -L / 2 - 0.012, z: W / 2 + 0.012, r: 0.054, corner: true },
-	{ x: L / 2 + 0.012, z: -W / 2 - 0.012, r: 0.054, corner: true },
-	{ x: L / 2 + 0.012, z: W / 2 + 0.012, r: 0.054, corner: true },
-	{ x: 0, z: -W / 2 - 0.034, r: 0.052, corner: false },
-	{ x: 0, z: W / 2 + 0.034, r: 0.052, corner: false },
-];
 
 /** Úsečky mantinelov (nos mantinelu) vrátane čeľustí jamiek. Normála ukazuje do stola. */
 function buildCushions() {
@@ -100,62 +63,11 @@ function buildCushions() {
 }
 export const CUSHIONS = buildCushions();
 
-/* ---------- Rozostavenie ---------- */
 
-/** Biela v D, farebné na spotoch, 15 červených v trojuholníku za ružovou. */
-export function createRack() {
-	const balls = [];
-	const add = (kind, x, z) => balls.push(makeBall(balls.length, kind, x, z));
-	add('white', BAULK_X - 0.06, -0.12);
-	for (const k of ['yellow', 'green', 'brown', 'blue', 'pink', 'black']) {
-		add(k, SPOTS[k].x, SPOTS[k].z);
-	}
-	const gap = 0.0006;
-	const apexX = SPOTS.pink.x + 2 * R + 0.002;
-	const dx = Math.sqrt(3) * (R + gap / 2);
-	for (let row = 0; row < 5; row++) {
-		for (let i = 0; i <= row; i++) {
-			add('red', apexX + row * dx, (i - row / 2) * (2 * R + gap));
-		}
-	}
-	return balls;
-}
-
-export function makeBall(id, kind, x, z) {
-	return { id, kind, p: { x, z }, v: { x: 0, z: 0 }, w: { x: 0, y: 0, z: 0 }, h: 0, vy: 0, on: true, potted: null, moving: false };
-}
-
-/** Kópia stavu gúľ (na vrátenie úderu a zosúladenie hry cez internet). */
-export function snapshot(balls) {
-	return balls.map((b) => ({ id: b.id, kind: b.kind, x: b.p.x, z: b.p.z, on: b.on }));
-}
-
-export function restore(balls, snap) {
-	for (const s of snap) {
-		const b = balls[s.id];
-		b.p.x = s.x;
-		b.p.z = s.z;
-		b.on = s.on;
-		b.potted = null;
-		b.v.x = b.v.z = 0;
-		b.w.x = b.w.y = b.w.z = 0;
-		b.h = 0;
-		b.vy = 0;
-	}
-}
-
-/**
- * Je úder skokový? O skoku rozhoduje hra pred úderom (bod úplne dole a sila na ukazovateli od JUMP_POWER) a fyzike
- * ho oznámi hodnotou top = -1; obyčajné údery majú top vždy nad JUMP_TOP.
- */
-export function isJump(power, top) {
-	return top <= JUMP_TOP;
-}
 
 /* ---------- Úder ---------- */
 
 /** Najvyšší uhol tága (massé) v stupňoch a uhol, od ktorého sa počíta oblúk (tágo je vždy mierne zdvihnuté). */
-export const ELEV_MAX = 80;
 export const ELEV_BASE = 4;
 // 0.69.0: aj pri najnižšom tágu (zadok tága je vždy nad mantinelom) je os falše trochu naklonená, takže biela
 // s bočnou falšou ide jemným postupným oblúkom na stranu falše (asi 2,5 až 4 cm na 2 m pri plnej falši)
@@ -233,6 +145,15 @@ export class Physics {
 	 * úderu je tak rovnaký na každom počítači bez ohľadu na počet snímok za sekundu (60 Hz, 144 Hz, karta v pozadí).
 	 * Predtým posledný kratší krok v každom snímku závisel od rýchlosti počítača a gule mohli skončiť inde.
 	 */
+	/** 0.70.0: úder bielou (rovnaké rozhranie ako vzdialená fyzika v hre). */
+	start(ball, dir, power, side = 0, top = 0, elev = 0) {
+		this.events = [];
+		this.firstContact = null;
+		this.firstAt = null;
+		strike(ball, dir, power, side, top, elev);
+		return true;
+	}
+
 	advance(dt) {
 		this.acc = (this.acc || 0) + dt;
 		while (this.acc >= STEP) {
@@ -639,59 +560,4 @@ function cushionHit(b, c, events) {
 	events.push({ type: 'cushion', a: b.id, speed: -vn });
 }
 
-/* ---------- Pomôcky na mierenie ---------- */
 
-/**
- * Prvá guľa, ktorú biela trafí pri danom smere (alebo mantinel). Vráti { ball, t (vzdialenosť), ghost {x,z} }.
- */
-export function aimTrace(balls, cue, dir) {
-	const dx = Math.cos(dir);
-	const dz = Math.sin(dir);
-	let best = null;
-	for (const b of balls) {
-		if (!b.on || b === cue) {
-			continue;
-		}
-		const ox = b.p.x - cue.p.x;
-		const oz = b.p.z - cue.p.z;
-		const proj = ox * dx + oz * dz;
-		if (proj <= 0) {
-			continue;
-		}
-		const perp2 = ox * ox + oz * oz - proj * proj;
-		if (perp2 > 4 * R * R) {
-			continue;
-		}
-		const t = proj - Math.sqrt(4 * R * R - perp2);
-		if (t >= 0 && (!best || t < best.t)) {
-			best = { ball: b, t };
-		}
-	}
-	// mantinel (obdĺžnik hracej plochy)
-	let tw = Infinity;
-	if (dx > 1e-9) tw = Math.min(tw, (L / 2 - R - cue.p.x) / dx);
-	if (dx < -1e-9) tw = Math.min(tw, (-L / 2 + R - cue.p.x) / dx);
-	if (dz > 1e-9) tw = Math.min(tw, (W / 2 - R - cue.p.z) / dz);
-	if (dz < -1e-9) tw = Math.min(tw, (-W / 2 + R - cue.p.z) / dz);
-	if (!best || tw < best.t) {
-		return { ball: null, t: tw, ghost: { x: cue.p.x + dx * tw, z: cue.p.z + dz * tw } };
-	}
-	return { ball: best.ball, t: best.t, ghost: { x: cue.p.x + dx * best.t, z: cue.p.z + dz * best.t } };
-}
-
-/** Je bod v D (biela sa po faule alebo na začiatku kladie do D)? */
-export function inD(x, z) {
-	if (x > BAULK_X + 1e-9) {
-		return false;
-	}
-	const dx = x - BAULK_X;
-	return dx * dx + z * z <= D_R * D_R + 1e-9;
-}
-
-/** Je miesto voľné (nedotýka sa inej gule ani mantinelu)? */
-export function freeSpot(balls, x, z, except = null) {
-	if (Math.abs(x) > L / 2 - R || Math.abs(z) > W / 2 - R) {
-		return false;
-	}
-	return balls.every((b) => !b.on || b === except || (b.p.x - x) ** 2 + (b.p.z - z) ** 2 >= 4 * R * R * 1.0001);
-}

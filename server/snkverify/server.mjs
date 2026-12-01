@@ -7,12 +7,17 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { Game } from './game/match.js';
-import { restore, inD, R } from './game/physics.js';
+import { setEngine } from './game/training.js';
+import { restore, inD, R, Physics, createRack } from './game/physics.js';
+
+// 0.70.0: hra na serveri počíta skutočnou fyzikou (v prehliadači je len vzdialená fyzika)
+setEngine((balls) => new Physics(balls));
 import { shotWindow, precisionSummary } from './precision.mjs';
 
 const LK = '/etc/livekit.yaml';
-const VERSION = '7';
+const VERSION = '8';
 const TOL = 0.02; // najväčší povolený rozdiel polohy gule (m) medzi serverom a prehliadačom pred úderom
 
 function keys() {
@@ -28,19 +33,19 @@ function keys() {
 	return out;
 }
 const b64 = (s) => Buffer.from(String(s).replace(/-/g, '+').replace(/_/g, '/'), 'base64');
-function verifyJwt(tok) {
+function verifyJwt(tok, kind = 'snkv') {
 	const p = String(tok || '').split('.');
 	if (p.length !== 3) return false;
 	let h, c;
 	try { h = JSON.parse(b64(p[0])); c = JSON.parse(b64(p[1])); } catch (e) { return false; }
-	if (h.alg !== 'HS256' || c.mh !== 'snkv') return false;
+	if (h.alg !== 'HS256' || c.mh !== kind) return false;
 	const sec = keys()[c.iss];
 	if (!sec) return false;
 	const sig = crypto.createHmac('sha256', sec).update(p[0] + '.' + p[1]).digest();
 	const got = b64(p[2]);
 	if (got.length !== sig.length || !crypto.timingSafeEqual(got, sig)) return false;
 	const now = Date.now() / 1000;
-	return c.exp > now && c.exp - now < 900 ? c : false;
+	return c.exp > now && c.exp - now < (kind === 'snks' ? 3700 : 900) ? c : false;
 }
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -269,11 +274,144 @@ export function verifyMove(before, shot, m, claim) {
 	return { ok: true, same: diff.length === 0, diff, state: st, points: out.points, foul: !!out.foul, stat, pw, ev };
 }
 
+/**
+ * 0.70.0: simulácia jedného úderu pre hru (fyzika je len na serveri). b = [[x, z, on], ...] polohy všetkých gúľ
+ * pred úderom (index = id), s = [dir, power, side, top, elev, cx, cz]. Vráti dráhy pohybujúcich sa gúľ (60 snímok
+ * za sekundu), udalosti s časom, prvý dotyk bielej a konečné polohy.
+ * Dráha: { i: id, f: prvá snímka, x/z: polohy v 0,1 mm (prvá celá, ďalej rozdiely), h: výška v mm (len pri skoku),
+ * w: rotácia v 0,1 rad/s každú 4. snímku (wx, wy, wz) }.
+ */
+const FPS = 60;
+export function simulate(b, s) {
+	if (!Array.isArray(b) || b.length < 1 || b.length > 40 || !Array.isArray(s) || s.length !== 7 || !s.every(num)) {
+		return { ok: false, error: 'Neplatný úder.' };
+	}
+	const [dir, power, side, top, elev, cx, cz] = s;
+	if (power < 0 || power > 1.0001 || Math.hypot(side, top) > 1.6 || elev < 0 || elev > 80.5) {
+		return { ok: false, error: 'Sila alebo falša mimo hraníc.' };
+	}
+	const balls = createRack();
+	if (b.length !== balls.length) {
+		return { ok: false, error: 'Nesprávny počet gúľ.' };
+	}
+	const snap = [];
+	for (let i = 0; i < b.length; i++) {
+		const q = b[i];
+		if (!Array.isArray(q) || !num(q[0]) || !num(q[1]) || Math.abs(q[0]) > 2 || Math.abs(q[1]) > 1.1) {
+			return { ok: false, error: 'Neplatná poloha gule.' };
+		}
+		snap.push({ id: i, x: q[0], z: q[1], on: !!q[2] });
+	}
+	restore(balls, snap);
+	const cue = balls[0];
+	cue.on = true;
+	cue.p.x = cx;
+	cue.p.z = cz;
+	const ph = new Physics(balls);
+	ph.start(cue, dir, power, side, top, elev);
+	const tracks = new Map();
+	const ev = [];
+	const q = (v) => Math.round(v * 10000);
+	let frame = 0;
+	const dt = 1 / FPS;
+	let moving = true;
+	while (moving && frame < FPS * 40) {
+		moving = ph.advance(dt);
+		frame++;
+		for (const e of ph.events) {
+			const o = { t: Math.round(ph.time * 1000) / 1000, type: e.type, a: e.a };
+			if (e.b !== undefined) o.b = e.b;
+			if (e.speed !== undefined) o.s = Math.round(e.speed * 1000) / 1000;
+			if (e.type === 'pot') {
+				const pb = balls[e.a];
+				o.k = e.pocket;
+				if (e.off) o.off = 1;
+				if (pb.potted) o.p = [Math.round(pb.potted.x * 1e4) / 1e4, Math.round(pb.potted.z * 1e4) / 1e4, Math.round(pb.potted.vx * 1e3) / 1e3, Math.round(pb.potted.vz * 1e3) / 1e3];
+			}
+			ev.push(o);
+		}
+		ph.events = [];
+		for (const ball of balls) {
+			let tr = tracks.get(ball.id);
+			const active = ball.on && (ball.moving || ball.h > 0);
+			if (!tr && !active) continue;
+			if (!tr) {
+				// začiatok dráhy: aj poloha snímku pred pohybom, aby bol pohyb plynulý
+				tr = { i: ball.id, f: frame, x: [], z: [], h: [], w: [], lx: 0, lz: 0, hasH: false, last: frame, done: false };
+				tracks.set(ball.id, tr);
+			}
+			if (tr.done) continue;
+			if (!ball.on) {
+				tr.done = true; // spadla: dráha končí udalosťou pot
+				continue;
+			}
+			// snímky medzi poslednou zapísanou a touto (guľa mohla chvíľu stáť) sa doplnia rovnakou polohou
+			while (tr.last < frame - 1 && tr.x.length) {
+				tr.x.push(0); tr.z.push(0); tr.h.push(tr.h.length ? tr.h[tr.h.length - 1] : 0);
+				if ((tr.x.length - 1) % 4 === 0) tr.w.push(0, 0, 0);
+				tr.last++;
+			}
+			const X = q(ball.p.x);
+			const Z = q(ball.p.z);
+			tr.x.push(tr.x.length ? X - tr.lx : X);
+			tr.z.push(tr.z.length ? Z - tr.lz : Z);
+			tr.lx = X;
+			tr.lz = Z;
+			const H = Math.round((ball.h || 0) * 1000);
+			if (H) tr.hasH = true;
+			tr.h.push(H);
+			if ((tr.x.length - 1) % 4 === 0) tr.w.push(Math.round(ball.w.x * 10), Math.round(ball.w.y * 10), Math.round(ball.w.z * 10));
+			tr.last = frame;
+		}
+	}
+	const out = [];
+	for (const tr of tracks.values()) {
+		if (!tr.x.length) continue;
+		const o = { i: tr.i, f: tr.f, x: tr.x, z: tr.z, w: tr.w };
+		if (tr.hasH) o.h = tr.h;
+		out.push(o);
+	}
+	const fc = ph.firstContact ? ph.firstContact.id : -1;
+	return {
+		ok: true,
+		fps: FPS,
+		d: Math.round(ph.time * 1000) / 1000,
+		n: frame,
+		tr: out,
+		ev,
+		fc,
+		fa: ph.firstAt ? [Math.round(ph.firstAt.x * 1e4) / 1e4, Math.round(ph.firstAt.z * 1e4) / 1e4] : null,
+		end: balls.map((x) => [Math.round(x.p.x * 1e5) / 1e5, Math.round(x.p.z * 1e5) / 1e5, x.on ? 1 : 0]),
+	};
+}
+
+// 0.70.0: obmedzenie simulácií na hráča (alebo IP): najviac 6 za 2 s a 400 za 10 minút
+const rate = new Map();
+function rateOk(key) {
+	const now = Date.now();
+	let r = rate.get(key);
+	if (!r) {
+		r = { s: [], m: [] };
+		rate.set(key, r);
+	}
+	r.s = r.s.filter((t) => now - t < 2000);
+	r.m = r.m.filter((t) => now - t < 600000);
+	if (r.s.length >= 6 || r.m.length >= 400) return false;
+	r.s.push(now);
+	r.m.push(now);
+	if (rate.size > 5000) {
+		for (const [k, v] of rate) if (!v.m.length || now - v.m[v.m.length - 1] > 600000) rate.delete(k);
+	}
+	return true;
+}
+const ORIGINS = new Set(['https://mysnooker.in', 'https://www.mysnooker.in', 'https://hedlajner.sk', 'https://www.hedlajner.sk', 'https://snooker.hedlajner.sk']);
+
 if (process.argv[1] && process.argv[1].endsWith('server.mjs')) {
 	http.createServer((req, res) => {
 		const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
 		const url = (req.url || '').split('?')[0];
 		if (url === '/snk/ping') return send(200, { ok: true, v: VERSION, t: Math.floor(Date.now() / 1000) });
+		if (url === '/snk/sim') return simRequest(req, res);
 		if ((url !== '/snk/verify' && url !== '/snk/move') || req.method !== 'POST') return send(404, { error: 'not found' });
 		if (!verifyJwt(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''))) return send(401, { error: 'unauthorized' });
 		let body = '';
@@ -293,4 +431,50 @@ if (process.argv[1] && process.argv[1].endsWith('server.mjs')) {
 			send(200, r);
 		});
 	}).listen(8091);
+}
+
+/**
+ * POST /snk/sim z hry: telo (text/plain, bez predbežného dopytu CORS) = { t: kľúč snks, b, s }. Odpoveď gzip.
+ */
+function simRequest(req, res) {
+	const origin = String(req.headers.origin || '');
+	const head = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin' };
+	if (ORIGINS.has(origin)) head['Access-Control-Allow-Origin'] = origin;
+	const end = (code, obj) => {
+		const raw = Buffer.from(JSON.stringify(obj));
+		if (/\bgzip\b/.test(String(req.headers['accept-encoding'] || '')) && raw.length > 1024) {
+			head['Content-Encoding'] = 'gzip';
+			res.writeHead(code, head);
+			res.end(zlib.gzipSync(raw, { level: 5 }));
+		} else {
+			res.writeHead(code, head);
+			res.end(raw);
+		}
+	};
+	if (req.method === 'OPTIONS') {
+		head['Access-Control-Allow-Methods'] = 'POST';
+		head['Access-Control-Allow-Headers'] = 'Content-Type';
+		res.writeHead(204, head);
+		return res.end();
+	}
+	if (req.method !== 'POST') return end(405, { ok: false, error: 'POST' });
+	let body = '';
+	req.on('data', (d) => { body += d; if (body.length > 20000) req.destroy(); });
+	req.on('end', () => {
+		let b;
+		try { b = JSON.parse(body); } catch (e) { return end(400, { ok: false, error: 'bad json' }); }
+		const c = verifyJwt(b && b.t, 'snks');
+		if (!c) return end(401, { ok: false, error: 'unauthorized' });
+		const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+		if (!rateOk(c.uid ? 'u' + c.uid : 'ip' + ip)) return end(429, { ok: false, error: 'Príliš veľa úderov naraz.' });
+		const t0 = Date.now();
+		let r;
+		try {
+			r = simulate(b.b, b.s);
+		} catch (e) {
+			r = { ok: false, error: 'Chyba simulácie: ' + String(e && e.message).slice(0, 200) };
+		}
+		r.ms = Date.now() - t0;
+		end(r.ok ? 200 : 400, r);
+	});
 }

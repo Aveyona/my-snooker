@@ -2,7 +2,7 @@
  * My Snooker: 3D gule (farba, lesk, rotácia podľa fyziky, padanie do jamky).
  */
 import * as THREE from 'three';
-import { R, COLOURS, POCKETS } from './physics.js';
+import { R, COLOURS, POCKETS } from './geometry.js';
 import { BASKET, basketAt } from './table.js';
 
 /** Textúra gule: farba a dve jemné bodky, aby bolo vidieť, ako sa guľa otáča (falše). */

@@ -3,8 +3,10 @@
  * (REST /history/replay) a prehrá ich v plátne; šípky ← → prepínajú údery, medzerník prehráva.
  */
 import { Replay } from './replay.js';
+import { setSim } from './remotePhysics.js';
 
 const cfg = window.mysnReplay || {};
+setSim(cfg.sim, cfg.rest); // 0.70.0: fyzika je na serveri
 const box = document.getElementById('mysn-replay');
 const cv = document.getElementById('mysn-replay-canvas');
 const bar = document.getElementById('mysn-replay-bar');

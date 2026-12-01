@@ -3,7 +3,7 @@
  */
 import { CHALKS } from './chalks.js';
 import { TIP_COLORS, BUDGET_KEYS, balanceAdj, CUES, CUE_PROS, tipInaccuracy, fineDefault } from './cues.js';
-import { R, COLOURS, POCKETS, JUMP_TOP, JUMP_POWER } from './physics.js';
+import { R, COLOURS, POCKETS, JUMP_TOP, JUMP_POWER } from './geometry.js';
 import { ACH, TIERS, achIcon } from './achievements.js';
 
 const esc = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

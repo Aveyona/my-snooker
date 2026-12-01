@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { zoomCfg, zoomHeight, zoomSpeed } from './camZoom.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { L, W } from './physics.js';
+import { L, W } from './geometry.js';
 import { ROOM, clampToRoom } from './room.js';
 
 export const CAMERA_MODES = ['cue', 'top', 'free'];

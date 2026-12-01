@@ -2,7 +2,7 @@
  * My Snooker: 3D stôl (súkno so značkami, mantinely, drevený rám, jamky, nohy).
  */
 import * as THREE from 'three';
-import { L, W, R, BAULK_X, D_R, SPOTS, POCKETS } from './physics.js';
+import { L, W, R, BAULK_X, D_R, SPOTS, POCKETS } from './geometry.js';
 import { ROOM } from './room.js';
 import { floorTexture } from './floors.js';
 

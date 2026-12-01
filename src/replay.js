@@ -1,9 +1,10 @@
 /*
- * My Snooker: prehrávač partie (história zápasov). Údery sa znova nasimulujú rovnakou fyzikou ako v hre a po
- * dobehnutí gúľ sa stôl položí presne podľa uloženého stavu (tak sa započítajú aj vrátené farby a faul).
+ * My Snooker: prehrávač partie (história zápasov). Údery nasimuluje server (0.70.0, fyzika je len na serveri)
+ * a po dobehnutí gúľ sa stôl položí presne podľa uloženého stavu (tak sa započítajú aj vrátené farby a faul).
  * Kreslí sa zhora do 2D plátna: na obrazovku notebooku v kancelárii aj do administrácie.
  */
-import { Physics, createRack, restore, strike, L, W, R, POCKETS, COLOURS, BAULK_X, D_R, SPOTS } from './physics.js';
+import { createRack, restore, L, W, R, POCKETS, COLOURS, BAULK_X, D_R, SPOTS } from './geometry.js';
+import { RemotePhysics } from './remotePhysics.js';
 import { _t } from './i18n.js';
 
 const css = (hex) => '#' + hex.toString(16).padStart(6, '0');
@@ -15,7 +16,7 @@ export class Replay {
 		this.moves = d.moves || [];
 		this.balls = createRack();
 		this.rack = this.balls.map((b) => ({ id: b.id, kind: b.kind, x: b.p.x, z: b.p.z, on: true }));
-		this.phys = new Physics(this.balls);
+		this.phys = new RemotePhysics(this.balls);
 		this.i = 0; // počet prehraných úderov (stav stola po i úderoch)
 		this.anim = null; // prebiehajúci úder { to, t }
 		this.playing = false;
@@ -32,6 +33,7 @@ export class Replay {
 	setAt(i) {
 		this.i = Math.max(0, Math.min(this.n, i));
 		this.anim = null;
+		this.phys.abort();
 		if (this.i === 0) {
 			restore(this.balls, this.rack);
 		} else {
@@ -76,10 +78,7 @@ export class Replay {
 		c.on = true;
 		c.p.x = s.cx;
 		c.p.z = s.cz;
-		this.phys.events = [];
-		this.phys.firstContact = null;
-		this.phys.acc = 0;
-		strike(c, s.dir, s.power, s.side, s.top, s.e || 0);
+		this.phys.start(c, s.dir, s.power, s.side, s.top, s.e || 0);
 		this.anim = { to: from + 1, t: 0 };
 	}
 
@@ -125,7 +124,7 @@ export class Replay {
 		if (this.anim) {
 			this.anim.t += h;
 			const moving = this.phys.advance(h);
-			if (!moving || this.anim.t > 25) {
+			if (!moving || this.anim.t > 40) {
 				this.setAt(this.anim.to);
 				this.wait = 0.9;
 			}

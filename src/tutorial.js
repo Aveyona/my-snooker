@@ -4,7 +4,7 @@
  * Keď hráč splní úlohu, zahrá zvuk splnenia a po chvíli ide ďalšia scéna.
  */
 import { _t, LANG } from './i18n.js';
-import { createRack, snapshot, restore, SPOTS, R, BAULK_X } from './physics.js';
+import { createRack, snapshot, restore, SPOTS, R, BAULK_X } from './geometry.js';
 
 const h = (tag, cls, txt) => {
 	const e = document.createElement(tag);

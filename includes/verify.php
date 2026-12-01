@@ -32,6 +32,55 @@ function mysn_verify_jwt() {
 	return $h . '.' . $p . '.' . $b( hash_hmac( 'sha256', $h . '.' . $p, MYC_LK_SECRET, true ) );
 }
 
+/**
+ * 0.70.0 fyzika na serveri: kľúč pre hru na simuláciu úderov (live.hedlajner.sk/snk/sim), druh snks, platí 1 hodinu.
+ * uid slúži na obmedzenie počtu simulácií (hosť 0 = podľa IP).
+ */
+const MYSN_SIM_URL = 'https://live.hedlajner.sk/snk/sim';
+function mysn_sim_jwt( $uid ) {
+	if ( ! defined( 'MYC_LK_KEY' ) ) {
+		$f = WP_CONTENT_DIR . '/my-chat-live.php';
+		if ( file_exists( $f ) ) {
+			include_once $f;
+		}
+	}
+	if ( ! defined( 'MYC_LK_KEY' ) || ! defined( 'MYC_LK_SECRET' ) || ! MYC_LK_KEY || ! MYC_LK_SECRET ) {
+		return '';
+	}
+	$b = function ( $s ) {
+		return rtrim( strtr( base64_encode( $s ), '+/', '-_' ), '=' );
+	};
+	$h = $b( wp_json_encode( array( 'alg' => 'HS256', 'typ' => 'JWT' ) ) );
+	$p = $b( wp_json_encode( array( 'iss' => MYC_LK_KEY, 'mh' => 'snks', 'uid' => (int) $uid, 'nbf' => time() - 10, 'exp' => time() + 3600 ) ) );
+	return $h . '.' . $p . '.' . $b( hash_hmac( 'sha256', $h . '.' . $p, MYC_LK_SECRET, true ) );
+}
+
+/** Nastavenie fyziky pre hru: adresa simulácie a kľúč (obnovuje sa cez REST sim/token). */
+function mysn_sim_cfg() {
+	return array(
+		'url' => MYSN_SIM_URL,
+		't'   => mysn_sim_jwt( get_current_user_id() ),
+		'exp' => time() + 3600,
+	);
+}
+
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			'my-snooker/v1',
+			'/sim/token',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true', // aj hosť (tréning); počet simulácií obmedzuje server podľa IP
+				'callback'            => function () {
+					return rest_ensure_response( mysn_sim_cfg() );
+				},
+			)
+		);
+	}
+);
+
 /** Kontrola rozumnosti zápisu ešte pred overovačom (hrubé podvody hneď). Vráti text chyby alebo ''. */
 function mysn_verify_sanity( $log, $claim ) {
 	if ( ! is_array( $log ) || ! $log ) {

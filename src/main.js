@@ -35,7 +35,7 @@ import { Online } from './online.js';
 import { rtcSelfTest } from './rtc.js';
 import { snookered } from './rules.js';
 import { remaining } from './rules.js';
-import { aimTrace, R, L, W, snapshot, restore, createRack, POCKETS, COLOURS, isJump, JUMP_TOP, JUMP_POWER, ELEV_MAX, BAULK_X } from './physics.js';
+import { aimTrace, R, L, W, snapshot, restore, createRack, POCKETS, COLOURS, isJump, JUMP_TOP, JUMP_POWER, ELEV_MAX, BAULK_X } from './geometry.js';
 import { buildRackTriangle, rackLayout } from './rackTriangle.js';
 import { Replay } from './replay.js';
 import { CHALKS, chalkById } from './chalks.js';
@@ -43,7 +43,8 @@ import { ChalkMarks } from './chalkMarks.js';
 import { CUES, cueById, ownCueSpec, TIP_COLORS, tipInaccuracy, extInaccuracy, cueGrip, REACH, CUE_EXTS, buildCueMesh } from './cues.js';
 import { fpRegister } from './fp.js';
 import { Snaps } from './snaps.js';
-import { Physics, strike } from './physics.js';
+import { RemotePhysics, setSim, onSimWait } from './remotePhysics.js';
+import { setEngine } from './training.js';
 import { takeShotData } from './integrity.js';
 import { Net } from './online.js';
 import { rememberLang, _t, _pts, LANG } from './i18n.js';
@@ -53,9 +54,8 @@ import { lobbyUi } from './lobbyUi.js';
 
 // 0.40.1: odtlačky dôležitých funkcií pre výzvu zo servera (ešte pred spustením hry)
 fpRegister({
-	ps: Physics.prototype.step,
-	pa: Physics.prototype.advance,
-	st: strike,
+	ps: RemotePhysics.prototype.start,
+	pa: RemotePhysics.prototype.advance,
 	sm: Controls.prototype.strokeMove,
 	ss: Controls.prototype.strokeSpeed,
 	rs: Controls.prototype.rawStroke,
@@ -173,6 +173,9 @@ export function start(root, config = {}) {
 	table.setDetail(settings.tableDetail !== 'simple'); // Nastavenia: Vzhľad stola (predvolene podrobný)
 	scene.add(table.group);
 
+	// 0.70.0: fyzika je len na serveri – hra úder pošle a prehrá dráhy gúľ, ktoré server vráti
+	setSim(config.sim, config.restUrl);
+	setEngine((balls) => new RemotePhysics(balls));
 	const game = new Game();
 	const integrity = new Integrity(renderer.domElement, root); // kontrola férovej hry (0.36.0)
 	integrity.bind(game);
@@ -4481,6 +4484,12 @@ export function start(root, config = {}) {
 		onRelease: () => controls.release(),
 		onSpin: (side, top) => (spin = { side, top }),
 		onElev: (deg) => setLift(deg),
+	});
+	// 0.70.0: server s fyzikou dlhšie neodpovedá (úder čaká)
+	onSimWait((on) => {
+		if (on) {
+			ui.toast(_t('Čakám na server s fyzikou…'));
+		}
 	});
 
 	const controls = new Controls(renderer.domElement, rig, game, {
