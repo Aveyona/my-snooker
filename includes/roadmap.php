@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.69.5', '1. 12. 2026', 'Prihlásenie a registrácia v hre posielajú token Google reCAPTCHA v3, keď je zapnutá v My Users (1.9.0) – neviditeľná ochrana pred botmi.' ),
 		array( '0.69.4', '30. 11. 2026', 'Chat a hlásenia sa po otáčaní tága vrátia už 1 s po poslednom pohybe (predtým 5 s).' ),
 		array( '0.69.3', '30. 11. 2026', 'Fyzika: oblúk pri falši rastie s uhlom tága plynulo (bez umelého zosilnenia, predtým 2° navyše dali 5x väčší oblúk); mantinel podľa modelu s nosom nad stredom gule (pružnosť podľa sily nárazu, trenie o nos a súkno, falša mení uhol odrazu, horná a spodná rotácia ohýba dráhu); nárazy gúľ sa riešia súčasne (súmerné rozbitie, nezávislé od poradia); bočná falša ubúda rovnomerne; vlas súkna (proti vlasu väčší odpor, pomalá guľa naprieč sa unáša k čiernej, falša sa s vlasom stáča na svoju stranu, proti vlasu opačne). Tutoriál massé: 25° vpravo, 30 % sily.' ),
 		array( '0.69.2', '30. 11. 2026', 'Fyzika falše: prirodzený oblúk o tretinu slabší ako v 0.69.0 (asi 2,5 až 4 cm na 2 m pri plnej falši).' ),
