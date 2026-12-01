@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.70.1', '1. 12. 2026', 'Mechanika úderu na serveri: sila podľa tága a špice, krieda, napitá voda, odklon bielej pri falši, nepresnosť opotrebovanej špice a predĺženia, šmyk tága, massé a skok počíta server. Hra posiela len to, čo hráč urobil, a výbavu.' ),
 		array( '0.70.0', '1. 12. 2026', 'Fyzika len na serveri: hra už v sebe nemá simuláciu úderov. Úder sa pošle na live server, ten ho odsimuluje a vráti dráhy gúľ, nárazy a jamky; hra ich len prehrá. Platí pre všetky režimy aj prehrávač partií. V hre zostala len geometria stola a zameriavacia čiara.' ),
 		array( '0.69.5', '1. 12. 2026', 'Prihlásenie a registrácia v hre posielajú token Google reCAPTCHA v3, keď je zapnutá v My Users (1.9.0) – neviditeľná ochrana pred botmi.' ),
 		array( '0.69.4', '30. 11. 2026', 'Chat a hlásenia sa po otáčaní tága vrátia už 1 s po poslednom pohybe (predtým 5 s).' ),

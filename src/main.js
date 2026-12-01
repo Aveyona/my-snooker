@@ -35,12 +35,12 @@ import { Online } from './online.js';
 import { rtcSelfTest } from './rtc.js';
 import { snookered } from './rules.js';
 import { remaining } from './rules.js';
-import { aimTrace, R, L, W, snapshot, restore, createRack, POCKETS, COLOURS, isJump, JUMP_TOP, JUMP_POWER, ELEV_MAX, BAULK_X } from './geometry.js';
+import { aimTrace, R, L, W, snapshot, restore, createRack, POCKETS, COLOURS, ELEV_MAX, BAULK_X } from './geometry.js';
 import { buildRackTriangle, rackLayout } from './rackTriangle.js';
 import { Replay } from './replay.js';
 import { CHALKS, chalkById } from './chalks.js';
 import { ChalkMarks } from './chalkMarks.js';
-import { CUES, cueById, ownCueSpec, TIP_COLORS, tipInaccuracy, extInaccuracy, cueGrip, REACH, CUE_EXTS, buildCueMesh } from './cues.js';
+import { CUES, cueById, ownCueSpec, TIP_COLORS, extInaccuracy, cueGrip, REACH, CUE_EXTS, buildCueMesh } from './cues.js';
 import { fpRegister } from './fp.js';
 import { Snaps } from './snaps.js';
 import { RemotePhysics, setSim, onSimWait } from './remotePhysics.js';
@@ -2134,7 +2134,6 @@ export function start(root, config = {}) {
 		renderer.shadowMap.autoUpdate = sh;
 	};
 	const CHALK_SHOTS = 3; // nakriedovaná špička vydrží 3 údery
-	const CHALK_SPIN = 0.6; // 0.68.9: bez kriedy má miesto úderu 60 % účinku (s kriedou naplno)
 	let chalk = 0;
 	let chalkT = -1; // priebeh kriedovania (sekundy), -1 = nekriedi sa
 	let chairChalkEnd = 0; // kriedovanie v kresle: kedy skončí (performance.now), 0 = nekriedi sa
@@ -2543,7 +2542,6 @@ export function start(root, config = {}) {
 	};
 
 	// špice tág (DB): druh, údery, opotrebenie; server počíta opotrebenie z úderov
-	const TIP_KINDS = { soft: { spin: 1.1, power: 0.97 }, medium: { spin: 1, power: 1 }, hard: { spin: 0.9, power: 1.03 } };
 	const tipDef = (spec) => (/stredne/.test(spec.tip) ? 'medium' : /mäkk/.test(spec.tip) ? 'soft' : /tvrd/.test(spec.tip) ? 'hard' : 'medium');
 	let tipData = { tips: {}, total: 0, replaced: 0 };
 	const tipOf = (spec) => tipData.tips[spec.id] || { kind: tipDef(spec), strokes: 0, wear: 0, no: 1 };
@@ -2666,97 +2664,40 @@ export function start(root, config = {}) {
 		}
 		const stretchDeg = !game.spectating && game.cue.on ? reachInfo().deg || 0 : 0; // natiahnutý úder (mimo dosahu s nádstavcom a predĺžením)
 		// nasadená špica: druh mení silu a falše, opotrebovaná (od 70 %) slabšie drží falše, nad 90 % sa môže šmyknúť
+		// 0.70.1: mechaniku úderu (sila podľa tága a špice, krieda, voda, odklon bielej, nepresnosť, šmyk, massé, skok)
+		// počíta server; hra pošle len to, čo hráč urobil, a výbavu
 		const tip = tipOf(cueSpec);
-		const TK = TIP_KINDS[tip.kind] || TIP_KINDS.medium;
-		const wearK = tip.wear < 0.7 ? 1 : 1 - Math.min(1, (tip.wear - 0.7) / 0.3) * 0.5;
-		// tvrdosť špičky: najväčšia sila tága; mäkká špička lepšie drží falše
-		let power = Math.min(1, rawPower * cueSpec.power * TK.power);
-		// krieda: nakriedovaná špička prenesie miesto úderu (falšu) naplno, bez kriedy 60 %
-		// napitá voda (0.27.0): falša s kriedou 3x, bez kriedy 4x (spolu 2,4x – stále slabšie ako s kriedou), jeden úder
-		const wk = waterNext ? (chalk > 0 ? 3 : 4) : 1;
-		const k = cueSpec.grip * (chalk > 0 ? 1 : CHALK_SPIN) * TK.spin * wearK * wk;
-		let side = stretchDeg ? 0 : spin.side * k; // natiahnutý úder: bez falše, len stredom
-		let top = stretchDeg ? 0 : spin.top * k;
-		const missChance = (tip.wear >= 1 ? 0.3 : tip.wear >= 0.9 ? 0.1 : 0) * (cueSpec.miscueK || 1); // menšia špica sa šmýka ľahšie
-		let miscue = false;
-		if (missChance && Math.hypot(spin.side, spin.top) > 0.25 && Math.random() < missChance) {
-			// šmyk tága: špica skĺzne po bielej, úder je slabý, mierne vybočí a bez falše
-			miscue = true;
-			power *= 0.35;
-			game.dir += (Math.random() - 0.5) * 0.12;
-			side = 0;
-			top = 0;
-		}
-		// odklon bielej pri bočnej falši (squirt): biela uhne opačne ako falša, tuhšie drievko menej
-		const sq = cueSpec.squirt !== undefined ? cueSpec.squirt : 0.012;
-		const dir0 = game.dir;
-		if (!miscue && side) {
-			game.dir -= side * sq;
-		}
-		// nepresnosť opotrebovanej špice (od 80 %): náhodná odchýlka smeru, silnejší úder viac
-		const inacc = (tipInaccuracy(tip.wear, tip.kind, cueSpec) + stretchDeg) * (0.75 + 0.5 * power); // opotrebovaná špica, natiahnutie
-		const extDeg = extInaccuracy(settings.cueExt || 0) * (0.75 + 0.5 * power); // predĺženie tága
-		if (inacc > 0) {
-			game.dir += ((Math.random() * 2 - 1) * inacc * Math.PI) / 180;
-		}
-		if (extDeg > 0) {
-			// predĺženie: väčšina úderov takmer presne, plná odchýlka len výnimočne (súčet troch náhodných čísel)
-			const r = (Math.random() + Math.random() + Math.random()) / 1.5 - 1;
-			game.dir += (r * extDeg * Math.PI) / 180;
-		}
-		// skokový úder: rozhoduje poloha bodu na bielej (nie falša zmenšená kriedou a tágom); fyzika ho pozná podľa
-		// top = -1, obyčajný úder sa preto drží nad hranicou skoku
-		// uhol tága (0.30.0): swerve a massé; pri strmom tágu (od 45°) väčší rozptyl a bez kriedy častý šmyk
 		const elev = +curElev().toFixed(1);
-		const masse = elev >= 45;
-		if (!miscue && masse && !chalk && Math.hypot(spin.side, spin.top) > 0.25 && Math.random() < 0.35) {
-			miscue = true;
-			power *= 0.35;
-			game.dir += (Math.random() - 0.5) * 0.12;
-			side = 0;
-			top = 0;
-		}
-		if (!miscue && elev >= 30) {
-			game.dir += ((Math.random() * 2 - 1) * ((elev - 30) / 50) * 1.5 * Math.PI) / 180;
-		}
-		if (!miscue && !stretchDeg && spin.top <= JUMP_TOP && rawPower >= JUMP_POWER) {
-			top = waterNext ? -1.5 : chalk > 0 ? -1.2 : -1; // nakriedované: väčší skok, po napitej vode ešte väčší
-		} else if (top <= JUMP_TOP) {
-			top = JUMP_TOP + 0.01;
-		}
+		const mech = {
+			raw: rawPower,
+			s: spin.side,
+			tp: spin.top,
+			elev,
+			chalk: chalk > 0 ? 1 : 0,
+			water: waterNext ? 1 : 0,
+			stretch: stretchDeg,
+			ext: settings.cueExt || 0,
+			cue: { power: cueSpec.power, grip: cueSpec.grip, squirt: cueSpec.squirt, miscueK: cueSpec.miscueK, tipd: (cueSpec.adj && cueSpec.adj.tipd) || 0 },
+			tip: { kind: tip.kind, wear: tip.wear || 0 },
+		};
 		const achPre = achBefore(); // úspechy: stav pred úderom (skóre, guľa na rade, zasnookrovanie)
 		if (controls.lastStroke) {
 			integrity.setStroke(controls.lastStroke.k, controls.lastStroke.n, controls.lastStroke.raw);
 			controls.lastStroke = null;
 		}
-		// údaje k úderu pre server (ruka, prekryv, mierenie, surový ťah); m = násobok sily (tágo × špica), q = šmyk
+		// údaje k úderu pre server (ruka, prekryv, mierenie, surový ťah); m = násobok sily tága
 		if (snaps) {
 			snaps.onShot();
 		}
-		integrity.arm({ m: Math.round(cueSpec.power * TK.power * 1e6) / 1e6, q: miscue ? 1 : 0 });
-		const shot = game.shoot(power, side, top, elev);
-		if (!shot) {
-			game.dir = dir0;
-		}
+		integrity.arm({ m: Math.round(cueSpec.power * 1e6) / 1e6, q: 0 }); // m a q upresní server (committed)
+		const dir0 = game.dir;
+		const shot = game.shoot(Math.min(1, rawPower * cueSpec.power), 0, 0, elev, mech);
 		if (shot) {
 			controls.touchFine = false; // mobil: jemné mierenie (zameriavač) sa po výstrele vypne, ako pustený Shift
-			game.dir = dir0; // smer mierenia ostáva (odklon platí len pre tento úder)
-			const jumped = isJump(power, top);
-			trickShot = !miscue && (jumped || (liftDeg > 0 && elev >= 8 && Math.abs(side) >= 0.15));
-			tipStroke(cueSpec, power, jumped || masse);
-			if (masse && !miscue) {
-				ui.toast(_t('Massé! Špica −5 %.'));
-			}
+			game.dir = dir0; // smer mierenia ostáva
+			trickShot = false;
+			pendingShot = { achPre, dir0, spin: { ...spin }, power: rawPower };
 			liftDeg = 0; // po údere sa tágo vráti na najmenší uhol
-			if (achPre) {
-				achCur = { ...achPre, dir: dir0, top: spin.top, side: spin.side, elev, trick: miscue ? '' : jumped ? 'jump' : masse && Math.abs(side) >= 0.1 ? 'masse' : trickShot ? 'swerve' : '', contact: null, hits: [], cannon: false };
-			}
-			if (jumped) {
-				ui.toast(_t('Skokový úder! Špica −5 %.'));
-			}
-			if (miscue) {
-				ui.toast(_t('Šmyk tága! Špica je opotrebovaná, vymeň ju na stojane (F2).'));
-			}
 			spiderOn = false; // pavúk platí na jeden úder
 			if (waterNext) {
 				waterNext = false; // voda platí na jeden úder
@@ -2771,9 +2712,35 @@ export function start(root, config = {}) {
 			}
 			ui.setChalk(chalk);
 			updateScore();
-			// úder tága: sila, tágo (hmotnosť, druh špice), krieda, šmyk, rozbitie
-			sound.cue(power, { pos: ballPos(game.cue), mass: cueSpec.massG, tip: tip.kind, wear: tip.wear || 0, chalk: hadChalk, miscue, brk: rackWasFresh && power > 0.55 });
+			// úder tága: sila, tágo (hmotnosť, druh špice), krieda, rozbitie (šmyk sa ozve až podľa servera)
+			sound.cue(Math.min(1, rawPower * cueSpec.power), { pos: ballPos(game.cue), mass: cueSpec.massG, tip: tip.kind, wear: tip.wear || 0, chalk: hadChalk, miscue: false, brk: rackWasFresh && rawPower > 0.55 });
 			ui.sync(game, rig.mode);
+		}
+	};
+	// 0.70.1: môj úder podľa servera (smer, sila, šmyk, massé, skok): opotrebenie špice, hlásenia, úspechy
+	let pendingShot = null;
+	const shotFinal = (k) => {
+		const p = pendingShot;
+		pendingShot = null;
+		if (!p || !k) {
+			return;
+		}
+		const miscue = !!k.miscue;
+		const jumped = !!k.jump;
+		const masse = !!k.masse;
+		trickShot = !miscue && (jumped || (k.e >= 8 && Math.abs(k.side) >= 0.15));
+		tipStroke(cueSpec, k.power, jumped || masse);
+		if (masse) {
+			ui.toast(_t('Massé! Špica −5 %.'));
+		}
+		if (jumped) {
+			ui.toast(_t('Skokový úder! Špica −5 %.'));
+		}
+		if (miscue) {
+			ui.toast(_t('Šmyk tága! Špica je opotrebovaná, vymeň ju na stojane (F2).'));
+		}
+		if (p.achPre) {
+			achCur = { ...p.achPre, dir: p.dir0, top: p.spin.top, side: p.spin.side, elev: k.e || 0, trick: miscue ? '' : jumped ? 'jump' : masse && Math.abs(k.side) >= 0.1 ? 'masse' : trickShot ? 'swerve' : '', contact: null, hits: [], cannon: false };
 		}
 	};
 
@@ -6886,6 +6853,8 @@ export function start(root, config = {}) {
 		if (type === 'shot') {
 			if (d && d.remote) {
 				trickShot = false; // úder súpera
+			} else if (d && d.mech) {
+				shotFinal(d.mech); // 0.70.1: môj úder, ako ho vypočítal server
 			}
 			shotTrack.remote = !!(d && d.remote) || !!game.spectating;
 			if (!shotTrack.remote) {

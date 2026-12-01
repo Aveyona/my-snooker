@@ -73,25 +73,43 @@ export class Training {
 		return this.state === 'aim';
 	}
 
-	shoot(power, side = 0, top = 0, elev = 0) {
+	/**
+	 * Úder. mech (0.70.1, len v hre) = vstupy hráča a výbava: skutočný úder (sila, falša, odklon, nepresnosť) vypočíta
+	 * server a hra ho dostane v committed(); power, side, top sú vtedy len odhad. Bez mech (server) platia priamo.
+	 */
+	shoot(power, side = 0, top = 0, elev = 0, mech = null) {
 		if (!this.canShoot()) {
 			return false;
 		}
-		this.history.push({ snap: snapshot(this.balls), stats: { ...this.stats }, dir: this.dir });
+		const before = snapshot(this.balls);
+		this.history.push({ snap: before, stats: { ...this.stats }, dir: this.dir });
 		if (this.history.length > 30) {
 			this.history.shift();
 		}
 		this.lastPots = [];
-		const shot = { dir: this.dir, power, side, top, cx: this.cue.p.x, cz: this.cue.p.z };
-		if (elev > 0) {
-			shot.e = elev; // uhol tága (0.30.0)
-		}
-		this.physics.start(this.cue, this.dir, power, side, top, elev);
+		const cx = this.cue.p.x;
+		const cz = this.cue.p.z;
 		this.stats.shots++;
 		this.state = 'moving';
 		this.message = '';
-		this.emit('shot', { power, shot, before: this.history[this.history.length - 1].snap });
+		if (mech && this.physics.remote) {
+			this.physics.onFinal = (k) => this.committed(k, before, cx, cz);
+			this.physics.start(this.cue, this.dir, power, side, top, elev, mech);
+			return true;
+		}
+		this.physics.start(this.cue, this.dir, power, side, top, elev);
+		this.committed({ dir: this.dir, power, side, top, e: elev }, before, cx, cz);
 		return true;
+	}
+
+	/** Úder je známy (smer, sila, falša po mechanike): oznámi sa hre (zvuk, sieť, záznam). */
+	committed(k, before, cx, cz) {
+		const shot = { dir: k.dir, power: k.power, side: k.side, top: k.top, cx, cz };
+		if (k.e > 0) {
+			shot.e = k.e; // uhol tága (0.30.0)
+		}
+		this.lastShot = shot;
+		this.emit('shot', { power: k.power, shot, before, mech: k.miscue !== undefined ? k : null });
 	}
 
 	/** Krok simulácie; vráti udalosti (nárazy, jamky) pre zvuk a rozhranie. */

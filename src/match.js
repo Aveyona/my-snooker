@@ -261,27 +261,42 @@ export class Game extends Training {
 		this.emit('change');
 	}
 
-	shoot(power, side = 0, top = 0, elev = 0) {
+	shoot(power, side = 0, top = 0, elev = 0, mech = null) {
 		if (!this.canShoot()) {
 			return false;
 		}
-		const c = this.cue;
-		const shot = { dir: this.dir, power, side, top, cx: c.p.x, cz: c.p.z };
-		if (elev > 0) {
-			shot.e = elev; // uhol tága (0.30.0)
-		}
-		// hra o skóre: vstupy úderu a polohy gúľ pred ním (server frame prehrá a overí výsledok)
-		const rec = this.solo && !this.match && Array.isArray(this.solo.log) ? { s: elev > 0 ? [this.dir, power, side, top, c.p.x, c.p.z, elev] : [this.dir, power, side, top, c.p.x, c.p.z], b: this.balls.map((b) => [b.p.x, b.p.z, b.on ? 1 : 0]) } : null;
-		const tm = takeShotData();
-		if (tm) {
-			// kontrola férovej hry (0.36.0, 0.40.0): ruka, prekryv, mierenie, surový ťah; úder zavolaný priamo z kódu ich nemá
-			shot.tm = tm;
-			if (rec) {
-				rec.t = tm;
-			}
-		}
-		if (!super.shoot(power, side, top, elev)) {
+		// kontrola férovej hry (0.36.0, 0.40.0): ruka, prekryv, mierenie, surový ťah; úder zavolaný priamo z kódu ich nemá
+		this._tm = takeShotData();
+		if (!super.shoot(power, side, top, elev, mech)) {
 			return false;
+		}
+		if (this.match) {
+			this.match.turnAt = 0; // časomiera sa po údere zastaví (znova beží až pri ďalšom ťahu)
+		}
+		return true;
+	}
+
+	/** 0.70.1: úder je známy (pri vzdialenej fyzike až po odpovedi servera): záznam, sieť. */
+	committed(k, before, cx, cz) {
+		const tm = this._tm;
+		this._tm = null;
+		// hra o skóre: vstupy úderu a polohy gúľ pred ním (server frame prehrá a overí výsledok)
+		const e = k.e > 0 ? k.e : 0;
+		const rec = this.solo && !this.match && Array.isArray(this.solo.log) ? { s: e > 0 ? [k.dir, k.power, k.side, k.top, cx, cz, e] : [k.dir, k.power, k.side, k.top, cx, cz], b: before.map((b) => [b.x, b.z, b.on ? 1 : 0]) } : null;
+		if (tm && k.m) {
+			tm.m = k.m; // násobok sily a šmyk podľa servera (kontrola sily ťahu)
+			tm.q = k.miscue ? 1 : 0;
+		}
+		if (tm && rec) {
+			rec.t = tm;
+		}
+		super.committed(k, before, cx, cz);
+		const shot = this.lastShot;
+		if (tm) {
+			shot.tm = tm;
+		}
+		if (k.miscue !== undefined && Math.hypot(k.side, k.top) > 1.6) {
+			shot.w = 1; // napitá voda: silnejšia falša (overovač ju pripustí)
 		}
 		if (rec) {
 			this.solo.log.push(rec);
@@ -289,13 +304,9 @@ export class Game extends Training {
 				this.onBeat(); // tep hry o skóre (0.40.3)
 			}
 		}
-		if (this.match) {
-			this.match.turnAt = 0; // časomiera sa po údere zastaví (znova beží až pri ďalšom ťahu)
-		}
 		if (this.match && this.onNet) {
 			this.onNet('shot', { seq: this.match.seq + 1, shot });
 		}
-		return true;
 	}
 
 	/**

@@ -116,8 +116,11 @@ export class RemotePhysics {
 		this.gen = 0;
 	}
 
-	/** Úder bielou: pošle sa na server, gule sa pohnú, keď príde odpoveď. */
-	start(ball, dir, power, side = 0, top = 0, elev = 0) {
+	/**
+	 * Úder bielou: pošle sa na server, gule sa pohnú, keď príde odpoveď. mech = vstupy hráča a výbava (0.70.1):
+	 * skutočný úder vypočíta server a pred prehrávaním ho oznámi cez onFinal(k).
+	 */
+	start(ball, dir, power, side = 0, top = 0, elev = 0, mech = null) {
 		this.events = [];
 		this.firstContact = null;
 		this.firstAt = null;
@@ -128,10 +131,12 @@ export class RemotePhysics {
 		this.cancelled = false;
 		this.moving = true;
 		const gen = ++this.gen;
-		const body = {
-			b: this.balls.map((b) => [Math.round(b.p.x * 1e6) / 1e6, Math.round(b.p.z * 1e6) / 1e6, b.on ? 1 : 0]),
-			s: [dir, power, side, top, elev, ball.p.x, ball.p.z],
-		};
+		const body = { b: this.balls.map((b) => [Math.round(b.p.x * 1e6) / 1e6, Math.round(b.p.z * 1e6) / 1e6, b.on ? 1 : 0]) };
+		if (mech) {
+			body.m = { ...mech, dir, cx: ball.p.x, cz: ball.p.z };
+		} else {
+			body.s = [dir, power, side, top, elev, ball.p.x, ball.p.z];
+		}
 		request(body).then((d) => {
 			if (gen !== this.gen) {
 				return; // medzitým iný úder (obnovenie stavu)
@@ -143,6 +148,11 @@ export class RemotePhysics {
 				this.cancelled = true;
 				this.moving = false;
 				return;
+			}
+			if (this.onFinal) {
+				const f = this.onFinal;
+				this.onFinal = null;
+				f(d.k || { dir, power, side, top, e: elev });
 			}
 			this.data = decode(d);
 			if (this.skip) {

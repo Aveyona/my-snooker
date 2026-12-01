@@ -11,6 +11,7 @@ import zlib from 'node:zlib';
 import { Game } from './game/match.js';
 import { setEngine } from './game/training.js';
 import { restore, inD, R, Physics, createRack } from './game/physics.js';
+import { stroke } from './game/stroke.js';
 
 // 0.70.0: hra na serveri počíta skutočnou fyzikou (v prehliadači je len vzdialená fyzika)
 setEngine((balls) => new Physics(balls));
@@ -83,7 +84,7 @@ export function replay(log, claim, opts = {}) {
 		}
 		const [dir, power, side, top, cx, cz] = s;
 		const elev = s.length === 7 ? s[6] : 0; // uhol tága (0.30.0)
-		if (power < 0 || power > 1.0001 || Math.hypot(side, top) > 1.6 || elev < 0 || elev > 80.5) {
+		if (power < 0 || power > 1.0001 || Math.hypot(side, top) > 6 || elev < 0 || elev > 80.5) {
 			return { ok: false, error: `Úder ${i + 1}: sila alebo falša mimo hraníc.`, at: i, cheat: true };
 		}
 		const place = g.state === 'place';
@@ -282,12 +283,21 @@ export function verifyMove(before, shot, m, claim) {
  * w: rotácia v 0,1 rad/s každú 4. snímku (wx, wy, wz) }.
  */
 const FPS = 60;
-export function simulate(b, s) {
+export function simulate(b, s, m = null) {
+	// 0.70.1: m = vstupy hráča a výbava; skutočný úder (sila, falša, odklon, nepresnosť, šmyk, skok) vypočíta server
+	let k = null;
+	if (m) {
+		k = stroke(m);
+		if (!k || !num(m.cx) || !num(m.cz)) {
+			return { ok: false, error: 'Neplatný úder.' };
+		}
+		s = [k.dir, k.power, k.side, k.top, k.elev, m.cx, m.cz];
+	}
 	if (!Array.isArray(b) || b.length < 1 || b.length > 40 || !Array.isArray(s) || s.length !== 7 || !s.every(num)) {
 		return { ok: false, error: 'Neplatný úder.' };
 	}
 	const [dir, power, side, top, elev, cx, cz] = s;
-	if (power < 0 || power > 1.0001 || Math.hypot(side, top) > 1.6 || elev < 0 || elev > 80.5) {
+	if (power < 0 || power > 1.0001 || Math.hypot(side, top) > 6 || elev < 0 || elev > 80.5) {
 		return { ok: false, error: 'Sila alebo falša mimo hraníc.' };
 	}
 	const balls = createRack();
@@ -374,6 +384,7 @@ export function simulate(b, s) {
 	const fc = ph.firstContact ? ph.firstContact.id : -1;
 	return {
 		ok: true,
+		k: k ? { dir: k.dir, power: k.power, side: k.side, top: k.top, e: k.elev, miscue: k.miscue, jump: k.jump, masse: k.masse, m: k.m } : undefined,
 		fps: FPS,
 		d: Math.round(ph.time * 1000) / 1000,
 		n: frame,
@@ -470,7 +481,7 @@ function simRequest(req, res) {
 		const t0 = Date.now();
 		let r;
 		try {
-			r = simulate(b.b, b.s);
+			r = simulate(b.b, b.s, b.m || null);
 		} catch (e) {
 			r = { ok: false, error: 'Chyba simulácie: ' + String(e && e.message).slice(0, 200) };
 		}
