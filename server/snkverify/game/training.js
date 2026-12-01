@@ -2,7 +2,7 @@
  * My Snooker: tréning (etapa 1). Bez pravidiel: hráč skúša údery, farebné gule sa vracajú na spoty,
  * spadnutá biela sa kladie do D, úder sa dá vrátiť. Neobsahuje nič z kreslenia, dá sa testovať v Node.
  */
-import { createRack, snapshot, restore, COLOURS, SPOTS, BAULK_X, inD, freeSpot, R, D_R } from './geometry.js';
+import { createRack, snapshot, restore, COLOURS, BAULK_X, inD, freeSpot, R, D_R, placeColour } from './geometry.js';
 
 /**
  * 0.70.0: fyzika je zameniteľná. Na serveri je to simulácia (physics.js), v hre vzdialená fyzika, ktorá úder
@@ -94,10 +94,10 @@ export class Training {
 		this.message = '';
 		if (mech && this.physics.remote) {
 			this.physics.onFinal = (k) => this.committed(k, before, cx, cz);
-			this.physics.start(this.cue, this.dir, power, side, top, elev, mech);
+			this.physics.start(this.cue, this.dir, power, side, top, elev, mech, this.judgeCtx ? this.judgeCtx() : null);
 			return true;
 		}
-		this.physics.start(this.cue, this.dir, power, side, top, elev);
+		this.physics.start(this.cue, this.dir, power, side, top, elev, null, this.judgeCtx ? this.judgeCtx() : null);
 		this.committed({ dir: this.dir, power, side, top, e: elev }, before, cx, cz);
 		return true;
 	}
@@ -191,39 +191,9 @@ export class Training {
 		this.emit('change');
 	}
 
-	/** Vráti farbu na jej spot (ak je obsadený, na najvyšší voľný spot alebo čo najbližšie za ním). */
+	/** Vráti farbu na jej spot (miesto počíta placeColour, rovnako ako server). */
 	spotColour(b) {
-		const order = ['black', 'pink', 'blue', 'brown', 'green', 'yellow'];
-		const tryAt = (x, z) => freeSpot(this.balls, x, z, b);
-		let pos = null;
-		const own = SPOTS[b.kind];
-		if (tryAt(own.x, own.z)) {
-			pos = own;
-		} else {
-			for (const k of order) {
-				if (tryAt(SPOTS[k].x, SPOTS[k].z)) {
-					pos = SPOTS[k];
-					break;
-				}
-			}
-		}
-		if (!pos) {
-			// za vlastným spotom smerom k hornému mantinelu
-			for (let x = own.x; x < 1.78; x += 0.002) {
-				if (tryAt(x, own.z)) {
-					pos = { x, z: own.z };
-					break;
-				}
-			}
-		}
-		pos = pos || own;
-		b.p.x = pos.x;
-		b.p.z = pos.z;
-		b.on = true;
-		b.potted = null;
-		b.moving = false;
-		b.v.x = b.v.z = 0;
-		b.w.x = b.w.y = b.w.z = 0;
+		placeColour(this.balls, b);
 		this.emit('spot', b); // zvuk: guľa položená na spot
 	}
 

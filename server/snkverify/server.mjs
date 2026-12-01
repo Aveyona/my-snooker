@@ -8,13 +8,16 @@ import http from 'node:http';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
-import { Game } from './game/match.js';
+import { Game, setReferee } from './game/match.js';
+import { judge, timeFoul } from './game/referee.js';
 import { setEngine } from './game/training.js';
-import { restore, inD, R, Physics, createRack } from './game/physics.js';
+import { restore, inD, R, Physics, createRack, snapshot } from './game/physics.js';
 import { stroke } from './game/stroke.js';
 
 // 0.70.0: hra na serveri počíta skutočnou fyzikou (v prehliadači je len vzdialená fyzika)
 setEngine((balls) => new Physics(balls));
+// 0.70.2: rozhodca na serveri (hra dostane výsledok spolu s dráhami)
+setReferee(judge, timeFoul);
 import { shotWindow, precisionSummary } from './precision.mjs';
 
 const LK = '/etc/livekit.yaml';
@@ -283,7 +286,7 @@ export function verifyMove(before, shot, m, claim) {
  * w: rotácia v 0,1 rad/s každú 4. snímku (wx, wy, wz) }.
  */
 const FPS = 60;
-export function simulate(b, s, m = null) {
+export function simulate(b, s, m = null, j = null) {
 	// 0.70.1: m = vstupy hráča a výbava; skutočný úder (sila, falša, odklon, nepresnosť, šmyk, skok) vypočíta server
 	let k = null;
 	if (m) {
@@ -317,6 +320,8 @@ export function simulate(b, s, m = null) {
 	cue.on = true;
 	cue.p.x = cx;
 	cue.p.z = cz;
+	const before = snapshot(balls);
+	const potKinds = [];
 	const ph = new Physics(balls);
 	ph.start(cue, dir, power, side, top, elev);
 	const tracks = new Map();
@@ -334,6 +339,7 @@ export function simulate(b, s, m = null) {
 			if (e.speed !== undefined) o.s = Math.round(e.speed * 1000) / 1000;
 			if (e.type === 'pot') {
 				const pb = balls[e.a];
+				potKinds.push(pb.kind);
 				o.k = e.pocket;
 				if (e.off) o.off = 1;
 				if (pb.potted) o.p = [Math.round(pb.potted.x * 1e4) / 1e4, Math.round(pb.potted.z * 1e4) / 1e4, Math.round(pb.potted.vx * 1e3) / 1e3, Math.round(pb.potted.vz * 1e3) / 1e3];
@@ -382,7 +388,15 @@ export function simulate(b, s, m = null) {
 		out.push(o);
 	}
 	const fc = ph.firstContact ? ph.firstContact.id : -1;
+	const end = balls.map((x) => [Math.round(x.p.x * 1e5) / 1e5, Math.round(x.p.z * 1e5) / 1e5, x.on ? 1 : 0]);
+	// 0.70.2: rozhodca (pravidlá) z výsledku úderu; farby na spoty až po zapísaní konečných polôh
+	let J;
+	if (j && typeof j === 'object' && j.rules && typeof j.rules === 'object') {
+		J = judge(j, { balls, pots: potKinds, first: ph.firstContact ? ph.firstContact.kind : null, before });
+		J.sp = J.sp.map(([id, x, z]) => [id, Math.round(x * 1e5) / 1e5, Math.round(z * 1e5) / 1e5]);
+	}
 	return {
+		J,
 		ok: true,
 		k: k ? { dir: k.dir, power: k.power, side: k.side, top: k.top, e: k.elev, miscue: k.miscue, jump: k.jump, masse: k.masse, m: k.m } : undefined,
 		fps: FPS,
@@ -392,7 +406,7 @@ export function simulate(b, s, m = null) {
 		ev,
 		fc,
 		fa: ph.firstAt ? [Math.round(ph.firstAt.x * 1e4) / 1e4, Math.round(ph.firstAt.z * 1e4) / 1e4] : null,
-		end: balls.map((x) => [Math.round(x.p.x * 1e5) / 1e5, Math.round(x.p.z * 1e5) / 1e5, x.on ? 1 : 0]),
+		end,
 	};
 }
 
@@ -481,7 +495,11 @@ function simRequest(req, res) {
 		const t0 = Date.now();
 		let r;
 		try {
-			r = simulate(b.b, b.s, b.m || null);
+			if (b.tf && typeof b.tf === 'object' && b.tf.rules && typeof b.tf.rules === 'object') {
+				r = { ok: true, res: timeFoul(b.tf, Math.max(0, Math.min(15, b.reds | 0))) }; // faul za čas
+			} else {
+				r = simulate(b.b, b.s, b.m || null, b.j || null);
+			}
 		} catch (e) {
 			r = { ok: false, error: 'Chyba simulácie: ' + String(e && e.message).slice(0, 200) };
 		}

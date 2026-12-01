@@ -10,19 +10,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 function mysn_fp_expected() {
 	return array(
-		'0.70.1' => array(
-			'ps' => 'c9453000',
+		'0.70.2' => array(
+			'ps' => '08990d37',
 			'pa' => 'cf9fffc5',
 			'sm' => 'b1cfea12',
 			'ss' => '021d5849',
 			'rs' => 'a3246367',
 			'rl' => '3e60c941',
-			'it' => '9f33821b',
-			'ia' => 'afb93688',
-			'ip' => 'ecd30dce',
-			'ts' => '57af6ed0',
-			'gs' => 'f0895a2e',
-			'nc' => 'fb8fefab',
+			'it' => '2510481b',
+			'ia' => 'b206b68f',
+			'ip' => 'de7c179c',
+			'ts' => '810f062e',
+			'gs' => '532ed86c',
+			'nc' => 'c5d907a4',
 			'sb' => '53a3ff5f',
 		),
 	);

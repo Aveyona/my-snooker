@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.70.2', '1. 12. 2026', 'Pravidlá na serveri: body, fauly, foul and a miss, voľná guľa, farby na spoty, koniec framu, hlásenia rozhodcu aj faul za čas vyhodnocuje server (rozhodca) v jazyku hráča a výsledok pošle s dráhami gúľ. V hre zostali len texty a počet bodov na stole.' ),
 		array( '0.70.1', '1. 12. 2026', 'Mechanika úderu na serveri: sila podľa tága a špice, krieda, napitá voda, odklon bielej pri falši, nepresnosť opotrebovanej špice a predĺženia, šmyk tága, massé a skok počíta server. Hra posiela len to, čo hráč urobil, a výbavu.' ),
 		array( '0.70.0', '1. 12. 2026', 'Fyzika len na serveri: hra už v sebe nemá simuláciu úderov. Úder sa pošle na live server, ten ho odsimuluje a vráti dráhy gúľ, nárazy a jamky; hra ich len prehrá. Platí pre všetky režimy aj prehrávač partií. V hre zostala len geometria stola a zameriavacia čiara.' ),
 		array( '0.69.5', '1. 12. 2026', 'Prihlásenie a registrácia v hre posielajú token Google reCAPTCHA v3, keď je zapnutá v My Users (1.9.0) – neviditeľná ochrana pred botmi.' ),

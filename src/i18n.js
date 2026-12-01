@@ -49,8 +49,14 @@ function detect() {
 }
 
 /** Aktuálny jazyk hry ('sk' alebo 'en'). */
-export const LANG = typeof window !== 'undefined' ? detect() : 'sk';
-const DICT = LANG === 'en' ? EN : LANG === 'hi' ? HI : null;
+export let LANG = typeof window !== 'undefined' ? detect() : 'sk';
+let DICT = LANG === 'en' ? EN : LANG === 'hi' ? HI : null;
+
+/** 0.70.2: jazyk textov na serveri (rozhodca píše hlásenia v jazyku hráča, ktorý strieľal). */
+export function setLang(id) {
+	LANG = id === 'en' || id === 'hi' ? id : 'sk';
+	DICT = LANG === 'en' ? EN : LANG === 'hi' ? HI : null;
+}
 
 function fill(s, p) {
 	return p ? s.replace(/\{(\w+)\}/g, (m, k) => (p[k] !== undefined && p[k] !== null ? String(p[k]) : m)) : s;

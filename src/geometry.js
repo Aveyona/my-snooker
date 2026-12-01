@@ -160,3 +160,42 @@ export function freeSpot(balls, x, z, except = null) {
 	}
 	return balls.every((b) => !b.on || b === except || (b.p.x - x) ** 2 + (b.p.z - z) ** 2 >= 4 * R * R * 1.0001);
 }
+
+/**
+ * 0.70.2: vráti farbu na jej spot (ak je obsadený, na najvyšší voľný spot alebo čo najbližšie za ním). Mení guľu b.
+ * Používa ju hra aj server (rozhodca), aby farby ležali na rovnakom mieste.
+ */
+export function placeColour(balls, b) {
+	const order = ['black', 'pink', 'blue', 'brown', 'green', 'yellow'];
+	const tryAt = (x, z) => freeSpot(balls, x, z, b);
+	let pos = null;
+	const own = SPOTS[b.kind];
+	if (tryAt(own.x, own.z)) {
+		pos = own;
+	} else {
+		for (const k of order) {
+			if (tryAt(SPOTS[k].x, SPOTS[k].z)) {
+				pos = SPOTS[k];
+				break;
+			}
+		}
+	}
+	if (!pos) {
+		// za vlastným spotom smerom k hornému mantinelu
+		for (let x = own.x; x < 1.78; x += 0.002) {
+			if (tryAt(x, own.z)) {
+				pos = { x, z: own.z };
+				break;
+			}
+		}
+	}
+	pos = pos || own;
+	b.p.x = pos.x;
+	b.p.z = pos.z;
+	b.on = true;
+	b.potted = null;
+	b.moving = false;
+	b.v.x = b.v.z = 0;
+	b.w.x = b.w.y = b.w.z = 0;
+	return pos;
+}

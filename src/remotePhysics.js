@@ -120,7 +120,7 @@ export class RemotePhysics {
 	 * Úder bielou: pošle sa na server, gule sa pohnú, keď príde odpoveď. mech = vstupy hráča a výbava (0.70.1):
 	 * skutočný úder vypočíta server a pred prehrávaním ho oznámi cez onFinal(k).
 	 */
-	start(ball, dir, power, side = 0, top = 0, elev = 0, mech = null) {
+	start(ball, dir, power, side = 0, top = 0, elev = 0, mech = null, ctx = null) {
 		this.events = [];
 		this.firstContact = null;
 		this.firstAt = null;
@@ -129,9 +129,13 @@ export class RemotePhysics {
 		this.ei = 0;
 		this.skip = false;
 		this.cancelled = false;
+		this.judge = null;
 		this.moving = true;
 		const gen = ++this.gen;
 		const body = { b: this.balls.map((b) => [Math.round(b.p.x * 1e6) / 1e6, Math.round(b.p.z * 1e6) / 1e6, b.on ? 1 : 0]) };
+		if (ctx) {
+			body.j = ctx; // 0.70.2: pravidlá vyhodnotí server (rozhodca) a výsledok pošle s dráhami
+		}
 		if (mech) {
 			body.m = { ...mech, dir, cx: ball.p.x, cz: ball.p.z };
 		} else {
@@ -154,6 +158,7 @@ export class RemotePhysics {
 				this.onFinal = null;
 				f(d.k || { dir, power, side, top, e: elev });
 			}
+			this.judge = d.J || null;
 			this.data = decode(d);
 			if (this.skip) {
 				this.t = this.data.d + 1;
@@ -280,4 +285,13 @@ export class RemotePhysics {
 		}
 		return this.moving;
 	}
+}
+
+/** 0.70.2: faul za čas vyhodnotí rozhodca na serveri. Vráti výsledok ako pri údere (state, penalty, msg …). */
+export async function remoteTimeFoul(ctx, reds) {
+	const d = await request({ tf: ctx, reds });
+	if (!d || !d.res) {
+		throw new Error('server');
+	}
+	return d.res;
 }

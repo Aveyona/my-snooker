@@ -7,10 +7,21 @@
  * 'over' (koniec partie).
  */
 import { takeShotData } from './integrity.js';
-import { _t, _pts } from './i18n.js';
+import { _t, _pts, LANG } from './i18n.js';
 import { Training } from './training.js';
 import { createRack, snapshot, restore, R } from './geometry.js';
-import { evaluate, onLabel, newFrame, VALUE, snookered, remaining, fullBall } from './rules.js';
+import { onLabel, newFrame } from './ruleText.js';
+
+/**
+ * 0.70.2: rozhodca je zameniteľný ako fyzika. Na serveri vyhodnotí úder priamo (referee.js), v hre výsledok
+ * príde spolu s dráhami gúľ zo servera (physics.judge). Faul za čas: timeFoul(ctx, reds) (v hre cez server).
+ */
+let refereeOf = null;
+let timeFoulOf = null;
+export function setReferee(judge, timeFoul) {
+	refereeOf = judge;
+	timeFoulOf = timeFoul;
+}
 
 const SOLO_KEY = 'mySnookerSolo';
 
@@ -129,16 +140,10 @@ export class Game extends Training {
 
 	settleSolo() {
 		const so = this.solo;
-		const pots = this.lastPots.map((b) => b.kind);
-		const reds = this.balls.filter((b) => b.kind === 'red' && b.on).length;
-		const fc = this.physics.firstContact;
-		const res = evaluate(so.rules, { first: fc ? fc.kind : null, pots, reds, noMiss: true }); // hra o skóre: bez miss
-		for (const k of res.respot) {
-			const b = this.balls.find((x) => x.kind === k);
-			if (b) {
-				this.spotColour(b);
-			}
-		}
+		const J = this.judgeNow({ k: 'solo', rules: so.rules });
+		const res = J.res;
+		this.lastJudge = J;
+		this.applySpots(J.sp);
 		const st = { ...res.state, turn: 0 };
 		if (res.foul) {
 			so.fouls++;
@@ -321,7 +326,8 @@ export class Game extends Training {
 		c.p.z = shot.cz;
 		this.dir = shot.dir;
 		this.lastPots = [];
-		this.physics.start(c, shot.dir, shot.power, shot.side, shot.top, shot.e || 0);
+		// môj úder po obnovení stránky sa znova vyhodnotí (rozhodca na serveri), súperov len prehrá
+		this.physics.start(c, shot.dir, shot.power, shot.side, shot.top, shot.e || 0, null, own ? this.judgeCtx() : null);
 		this.remote = !own;
 		if (this.match) {
 			this.match.turnAt = 0; // súper vystrelil: časomiera sa zastaví
@@ -396,29 +402,19 @@ export class Game extends Training {
 			return;
 		}
 		const m = this.match;
-		const pots = this.lastPots.map((b) => b.kind);
-		const reds = this.balls.filter((b) => b.kind === 'red' && b.on).length;
-		const fc = this.physics.firstContact;
 		const before = this.history.length ? this.history[this.history.length - 1].snap : null;
-		const res = m.training ? this.judgeTraining(m, pots, reds) : evaluate(m.rules, { first: fc ? fc.kind : null, pots, reds, full: this.fullBefore(before, m.rules) });
-		for (const k of res.respot) {
-			const b = this.balls.find((x) => x.kind === k);
-			if (b) {
-				this.spotColour(b);
-			}
-		}
+		// 0.70.2: pravidlá vyhodnotil server (rozhodca); tu sa výsledok len zobrazí a odošle
+		const J = this.judgeNow(this.judgeCtx());
+		const res = J.res;
+		this.lastJudge = J;
+		this.applySpots(J.sp);
 		if (res.inHand) {
 			this.cue.on = false;
 		}
 		// voľná guľa: po faule je súper zasnookrovaný na guľu na rade (nevidí oba okraje žiadnej z nich)
-		if (!m.training && res.foul && !res.inHand && !res.state.over && this.cue.on) {
-			const on = res.state.on;
-			const targets = this.balls.filter((b) => b.on && (on === 'red' ? b.kind === 'red' : b.kind === on)).map((b) => b.p);
-			const others = this.balls.filter((b) => b.on && b !== this.cue).map((b) => b.p);
-			if (snookered(this.cue.p, targets, others, R)) {
-				res.state.free = true;
-				res.msg += _t(' Voľná guľa: súper môže hrať ľubovoľnú farbu namiesto gule na rade.');
-			}
+		if (J.free) {
+			res.state.free = true;
+			res.msg += _t(' Voľná guľa: súper môže hrať ľubovoľnú farbu namiesto gule na rade.');
 		}
 		const names = m.players.map((p) => p.name);
 		delete res.state.choice;
@@ -429,7 +425,7 @@ export class Game extends Training {
 		}
 		// stav pred faulom: pri foul and a miss môže súper vrátiť gule sem (biela tam, odkiaľ sa hralo)
 		const prev = choice && res.miss && before ? { balls: before, rules: prevRules(m.rules), inHand: !!m.inHand } : undefined;
-		const fr = this.frameEnd(res.state);
+		const fr = J.fr;
 		const st = {
 			balls: snapshot(this.balls),
 			rules: res.state,
@@ -460,29 +456,12 @@ export class Game extends Training {
 		if (fr || res.state.over) {
 			st.call.fw = res.state.winner; // kto vyhral frame (komentátor Rudo)
 		}
-		if (!fr && !res.state.over && !res.tie && !m.training) {
-			const t = res.state.turn;
-			const reds = this.balls.filter((b) => b.on && b.kind === 'red').length;
-			const rem = remaining(res.state, reds);
-			const diff = res.state.scores[t] - res.state.scores[1 - t];
-			const on = res.state.on;
-			const v = on === 'red' ? 1 : on === 'colour' ? 7 : VALUE[on] || 0;
-			const rem2 = on === 'red' ? rem - 1 : on === 'colour' ? rem - 7 : rem - v;
-			if (diff + rem < 0) {
-				st.call.snk = t; // ani všetky body na stole nestačia: potrebuje snookery
-			} else if (v && diff <= rem && diff + v > rem2) {
-				st.call.fb = t; // ďalšia guľa rozhodne frame
-			}
-		}
-		// strelec práve dosiahol rozhodujúci náskok: súper by už potreboval snookery (potlesk publika, Rudo)
-		if (!fr && !res.state.over && !res.foul && !res.tie && !m.training && res.points > 0) {
-			const me = m.me;
-			const o = 1 - me;
-			const redsNow = this.balls.filter((b) => b.on && b.kind === 'red').length;
-			const redsPrev = redsNow + pots.filter((k) => k === 'red').length;
-			const need = (st0, r) => st0.scores[o] - st0.scores[me] + remaining(st0, r) < 0;
-			if (need(res.state, redsNow) && !need(m.rules, redsPrev)) {
-				st.call.won = me;
+		// potrebné snookery, frame ball, rozhodujúci náskok (vypočítal rozhodca na serveri)
+		if (J.x) {
+			for (const k of ['snk', 'fb', 'won']) {
+				if (J.x[k] !== undefined) {
+					st.call[k] = J.x[k];
+				}
 			}
 		}
 		if (fr) {
@@ -510,41 +489,49 @@ export class Game extends Training {
 		}
 	}
 
-	/**
-	 * Zápas na viac framov: keď frame skončil a víťaz ešte nemá potrebný počet framov, vráti nový frame
-	 * ({ rules, frames }); inak null. Ďalší frame rozbíja striedavo (nepárne framy p1, párne p2).
-	 */
-	frameEnd(rules) {
-		const f = this.match && this.match.frames;
-		if (!f || !(f.of > 1) || !rules.over) {
+	/** Kontext pre rozhodcu: druh hry, pravidlá pred úderom, kto strieľa, framy, jazyk hlásení. */
+	judgeCtx() {
+		if (this.solo && !this.match) {
+			return { k: 'solo', rules: this.solo.rules, lg: LANG };
+		}
+		const m = this.match;
+		if (!m || !m.rules) {
 			return null;
 		}
-		const won = [...f.won];
-		won[rules.winner]++;
-		if (won[rules.winner] >= Math.ceil(f.of / 2)) {
-			return null;
-		}
-		const n = f.n + 1;
-		const first = f.first | 0; // 0.44.0: kto rozbíjal 1. frame (po žrebe), ďalšie striedavo
-		const nr = newFrame(n % 2 === 1 ? first : 1 - first);
-		nr.scores = [0, 0];
-		return { rules: nr, frames: { ...f, won, n } };
+		return { k: m.training ? 'mt' : 'match', rules: m.rules, me: m.me, frames: m.frames || null, lg: LANG };
 	}
 
-	/** 0.68.0: mal strelec pred úderom voľnú cestu na plný zásah gule na rade? (snap = gule pred úderom) */
-	fullBefore(snap, rules) {
-		if (!snap || !rules) {
-			return false;
+	/** Výsledok rozhodcu k práve dohranému úderu: zo servera (hra) alebo priamo (server). */
+	judgeNow(ctx) {
+		const J = this.physics.judge;
+		if (J) {
+			this.physics.judge = null;
+			return J;
 		}
-		const cue = snap.find((b) => b.kind === 'white' && b.on);
-		if (!cue) {
-			return false;
+		if (!refereeOf) {
+			throw new Error('My Snooker: rozhodca nie je nastavený.');
 		}
-		const on = rules.on;
-		const ok = (k) => (on === 'red' ? k === 'red' : on === 'colour' ? k !== 'red' && k !== 'white' : k === on);
-		const targets = snap.filter((b) => b.on && ok(b.kind));
-		const others = snap.filter((b) => b.on && b !== cue);
-		return fullBall(cue, targets, others, R);
+		const before = this.history.length ? this.history[this.history.length - 1].snap : null;
+		const fc = this.physics.firstContact;
+		return refereeOf({ ...ctx, lg: LANG }, { balls: this.balls, pots: this.lastPots.map((b) => b.kind), first: fc ? fc.kind : null, before });
+	}
+
+	/** Farby na spoty podľa rozhodcu ([[id, x, z]]). */
+	applySpots(sp) {
+		for (const [id, x, z] of sp || []) {
+			const b = this.balls[id];
+			if (!b) {
+				continue;
+			}
+			b.p.x = x;
+			b.p.z = z;
+			b.on = true;
+			b.potted = null;
+			b.moving = false;
+			b.v.x = b.v.z = 0;
+			b.w.x = b.w.y = b.w.z = 0;
+			this.emit('spot', b); // zvuk: guľa položená na spot
+		}
 	}
 
 	/**
@@ -594,36 +581,12 @@ export class Game extends Training {
 		return !!(m && !this.spectating && m.rules && !m.rules.over && m.rules.choice !== undefined && m.rules.choice !== null && m.turn === m.me && m.choiceDone !== m.seq && (this.state === 'aim' || this.state === 'place'));
 	}
 
-	/**
-	 * Spoločný tréning s priateľom: bez faulov, kto potopí, pokračuje, inak je na rade druhý. Farby sa vracajú
-	 * na spoty, kým sú na stole červené; tréning skončí, keď je stôl prázdny (víťaz má viac bodov).
-	 */
-	judgeTraining(m, pots, reds) {
-		const r = m.rules;
-		const white = pots.includes('white');
-		let points = 0;
-		for (const k of pots) {
-			if (k !== 'white') {
-				points += VALUE[k] || 0;
-			}
-		}
-		const respot = reds > 0 ? pots.filter((k) => k !== 'white' && k !== 'red') : [];
-		const scores = [...r.scores];
-		scores[m.me] += points;
-		const keep = points > 0 && !white;
-		const left = this.balls.filter((b) => b.kind !== 'white' && b.on).length + respot.length;
-		const over = left === 0;
-		const state = { ...r, scores, on: 'any', brk: keep ? r.brk + points : 0, turn: keep || over ? m.me : 1 - m.me, over, winner: over ? (scores[1] > scores[0] ? 1 : 0) : null };
-		const msg = (points ? _pts(points) + '.' : _t('Nič nespadlo.')) + (white ? _t(' Biela spadla, súper ju položí do D.') : '');
-		return { state, points, foul: false, penalty: 0, respot, inHand: white, msg };
-	}
-
 	/** Faul za čas (ligový zápas): stav po faule hráča na rade, ktorý do času na ťah (podľa sezóny ligy) neudrel. */
-	timeFoulState() {
+	async timeFoulState() {
 		const m = this.match;
 		const off = m.rules.turn;
 		const reds = this.balls.filter((b) => b.kind === 'red' && b.on).length;
-		const res = evaluate({ ...m.rules, free: false }, { first: null, pots: [], reds, noMiss: true });
+		const res = await timeFoulOf({ k: 'tf', rules: m.rules, lg: LANG }, reds); // 0.70.2: rozhodca na serveri
 		const why = res.msg.replace(_t('Biela netrafila žiadnu guľu.'), _t('Čas na úder vypršal.'));
 		const names = m.players.map((p) => p.name);
 		delete res.state.choice;

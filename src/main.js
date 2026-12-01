@@ -28,13 +28,12 @@ import { CameraRig } from './camera.js';
 import { Controls } from './controls.js';
 import { Sound } from './audio.js';
 import { UI } from './ui.js';
-import { Game, fmtTime } from './match.js';
+import { Game, fmtTime, setReferee } from './match.js';
 import { Integrity } from './integrity.js';
 import { startRealPeople } from './realPerson.js';
 import { Online } from './online.js';
 import { rtcSelfTest } from './rtc.js';
-import { snookered } from './rules.js';
-import { remaining } from './rules.js';
+import { remaining } from './ruleText.js';
 import { aimTrace, R, L, W, snapshot, restore, createRack, POCKETS, COLOURS, ELEV_MAX, BAULK_X } from './geometry.js';
 import { buildRackTriangle, rackLayout } from './rackTriangle.js';
 import { Replay } from './replay.js';
@@ -45,6 +44,7 @@ import { fpRegister } from './fp.js';
 import { Snaps } from './snaps.js';
 import { RemotePhysics, setSim, onSimWait } from './remotePhysics.js';
 import { setEngine } from './training.js';
+import { remoteTimeFoul } from './remotePhysics.js';
 import { takeShotData } from './integrity.js';
 import { Net } from './online.js';
 import { rememberLang, _t, _pts, LANG } from './i18n.js';
@@ -176,6 +176,8 @@ export function start(root, config = {}) {
 	// 0.70.0: fyzika je len na serveri – hra úder pošle a prehrá dráhy gúľ, ktoré server vráti
 	setSim(config.sim, config.restUrl);
 	setEngine((balls) => new RemotePhysics(balls));
+	setReferee(null, remoteTimeFoul); // 0.70.2: pravidlá vyhodnocuje server
+
 	const game = new Game();
 	const integrity = new Integrity(renderer.domElement, root); // kontrola férovej hry (0.36.0)
 	integrity.bind(game);
@@ -6258,20 +6260,13 @@ export function start(root, config = {}) {
 	};
 	/** Gule na rade pre hráča (red, colour = všetky farby, alebo jedna farba); bez pravidiel všetky. */
 	const achTargets = (on) => game.balls.filter((b) => b.on && b.kind !== 'white' && (!on || (on === 'red' ? b.kind === 'red' : on === 'colour' ? b.kind !== 'red' : b.kind === on)));
-	const achSnookered = (on) => {
-		const t = achTargets(on);
-		if (!t.length || !game.cue.on) {
-			return false;
-		}
-		return snookered(game.cue.p, t.map((b) => b.p), game.balls.filter((b) => b.on && b !== game.cue).map((b) => b.p), R);
-	};
 	const achBefore = () => {
 		if (!achOn() || (game.match && game.match.training)) {
 			return achOn() ? { score0: achScore(), brk0: achBrk(), on: null, snook: false } : null;
 		}
 		const r = achRules();
 		const on = r && !r.free ? r.on : null;
-		return { score0: achScore(), brk0: achBrk(), on, snook: !!on && achSnookered(on) };
+		return { score0: achScore(), brk0: achBrk(), on, snook: false, needSnook: !!on }; // zasnookrovanie pred úderom zistí server (rozhodca)
 	};
 	/** Náraz gúľ počas môjho úderu: prvý zásah bielej, plant (guľa → guľa), cannon (biela → ďalšia guľa). */
 	const achBall = (ia, ib) => {
@@ -6319,6 +6314,9 @@ export function start(root, config = {}) {
 		if (legalFirst && c.trick) {
 			add(c.trick); // swerve, massé, skok: biela trafila správnu guľu
 		}
+		if (c.needSnook && game.lastJudge && game.lastJudge.s0) {
+			c.snook = true; // 0.70.2: strelec bol pred úderom zasnookrovaný (rozhodca na serveri)
+		}
 		if (legalFirst && c.snook) {
 			add('escape'); // bol som zasnookrovaný a trafil som správnu guľu
 		}
@@ -6356,7 +6354,7 @@ export function start(root, config = {}) {
 		const m = game.match;
 		if (m && m.rules && !m.training && legalFirst && !pots.length && m.rules.turn !== m.me && !m.rules.over) {
 			achSafety = true;
-			if (achSnookered(m.rules.on)) {
+			if (game.lastJudge && game.lastJudge.s1) {
 				add('snooker');
 			}
 		}

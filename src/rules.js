@@ -8,42 +8,9 @@
  */
 import { _t, _pts } from './i18n.js';
 
-export const VALUE = { red: 1, yellow: 2, green: 3, brown: 4, blue: 5, pink: 6, black: 7 };
-export const SEQUENCE = ['yellow', 'green', 'brown', 'blue', 'pink', 'black'];
-const NAME = { red: _t('červená'), yellow: _t('žltá'), green: _t('zelená'), brown: _t('hnedá'), blue: _t('modrá'), pink: _t('ružová'), black: _t('čierna'), white: _t('biela'), colour: _t('farba') };
+import { VALUE, SEQUENCE, nameOf, newFrame, onLabel, remaining } from './ruleText.js';
 
-export function newFrame(turn = 0) {
-	return { scores: [0, 0], turn, on: 'red', brk: 0, over: false, winner: null };
-}
-
-/** Text pre hráča: na akú guľu hrá (free = voľná guľa po súperovom faule). */
-export function onLabel(on, free = false) {
-	if (free && (on === 'red' || VALUE[on])) {
-		return _t('voľná guľa (ľubovoľná farba) alebo {on}', { on: onLabel(on) });
-	}
-	if (on === 'red') {
-		return _t('červená');
-	}
-	if (on === 'colour') {
-		return _t('ľubovoľná farba');
-	}
-	if (on === 'done') {
-		return _t('koniec framu');
-	}
-	if (on === 'any') {
-		return _t('ľubovoľná guľa');
-	}
-	return NAME[on] || on;
-}
-
-/** Zostávajúce body na stole (pre informáciu na tabuli). */
-export function remaining(state, reds) {
-	if (state.on === 'red' || state.on === 'colour') {
-		return reds * 8 + (state.on === 'colour' ? 7 : 0) + 27;
-	}
-	const i = SEQUENCE.indexOf(state.on);
-	return i < 0 ? 0 : SEQUENCE.slice(i).reduce((s, k) => s + VALUE[k], 0);
-}
+export { VALUE, SEQUENCE, newFrame, onLabel, remaining };
 
 /**
  * Je hráč po faule zasnookrovaný? Zasnookrovaný je, keď z miesta bielej nemôže priamo trafiť oba krajné okraje
@@ -150,14 +117,14 @@ export function evaluate(state, shot) {
 		if (!hit) {
 			foul = _t('Biela netrafila žiadnu guľu.');
 		} else if (hit !== 'red') {
-			foul = _t('Prvá trafená guľa musí byť červená (trafená {b}).', { b: NAME[hit] });
+			foul = _t('Prvá trafená guľa musí byť červená (trafená {b}).', { b: nameOf(hit) });
 			raise(hit);
 		}
 		for (const k of balls) {
 			if (k !== 'red') {
 				respot.push(k);
 				raise(k);
-				foul = foul || _t('Spadla {b}, hralo sa na červenú.', { b: NAME[k] });
+				foul = foul || _t('Spadla {b}, hralo sa na červenú.', { b: nameOf(k) });
 			}
 		}
 		if (!foul && !cuePotted) {
@@ -181,7 +148,7 @@ export function evaluate(state, shot) {
 			}
 			if (k !== nom) {
 				raise(k === 'red' ? null : k);
-				foul = foul || _t('Spadla {b}, nominovaná bola {n}.', { b: NAME[k], n: NAME[nom] });
+				foul = foul || _t('Spadla {b}, nominovaná bola {n}.', { b: nameOf(k), n: nameOf(nom) });
 			}
 		}
 		if (!foul && !cuePotted && balls.includes(nom)) {
@@ -194,13 +161,13 @@ export function evaluate(state, shot) {
 		if (!hit) {
 			foul = _t('Biela netrafila žiadnu guľu.');
 		} else if (hit !== on) {
-			foul = _t('Prvá trafená guľa musí byť {on} (trafená {b}).', { on: NAME[on], b: NAME[hit] });
+			foul = _t('Prvá trafená guľa musí byť {on} (trafená {b}).', { on: nameOf(on), b: nameOf(hit) });
 			raise(hit);
 		}
 		for (const k of balls) {
 			raise(k);
 			if (k !== on) {
-				foul = foul || `Spadla ${NAME[k]}, hralo sa na ${NAME[on]}.`;
+				foul = foul || `Spadla ${nameOf(k)}, hralo sa na ${nameOf(on)}.`;
 			}
 		}
 		if (!foul && !cuePotted && balls.includes(on)) {
@@ -330,7 +297,7 @@ function evaluateFree(state, shot) {
 		const legal = k === fb || (onRed ? k === 'red' : k === state.on);
 		if (!legal) {
 			penalty = Math.max(penalty, VALUE[k] || 4);
-			foul = foul || _t('Spadla {b}, voľná guľa bola {fb}.', { b: NAME[k], fb: NAME[fb] });
+			foul = foul || _t('Spadla {b}, voľná guľa bola {fb}.', { b: nameOf(k), fb: nameOf(fb) });
 		}
 	}
 	if (!foul && !cuePotted && balls.length) {
@@ -352,7 +319,7 @@ function evaluateFree(state, shot) {
 		s.brk += points;
 		// po voľnej guli namiesto červenej sa hrá farba; namiesto farby v poradí ostáva tá istá farba na rade
 		s.on = onRed ? 'colour' : state.on;
-		msg = _t('Voľná guľa {fb} za {pts}, séria {b}.', { fb: NAME[fb], pts: _pts(points), b: s.brk });
+		msg = _t('Voľná guľa {fb} za {pts}, séria {b}.', { fb: nameOf(fb), pts: _pts(points), b: s.brk });
 	} else {
 		s.turn = 1 - me;
 		s.brk = 0;

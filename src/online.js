@@ -930,7 +930,14 @@ export class Online {
 		this._toBusy = true;
 		this._toSeq = m.seq;
 		this._toNext = Date.now() + 2500; // server ešte nepustil: skúsi sa znova o chvíľu
-		const { st, seq } = g.timeFoulState();
+		let st;
+		let seq;
+		try {
+			({ st, seq } = await g.timeFoulState());
+		} catch (e) {
+			this._toBusy = false;
+			return; // server nedostupný: skúsi sa znova
+		}
 		try {
 			const r = await this.net.call('timeout', { id: this.matchId, seq, state: st });
 			if (r && r.ok && g.match && g.match.seq < seq) {

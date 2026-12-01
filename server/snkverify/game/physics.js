@@ -146,7 +146,7 @@ export class Physics {
 	 * Predtým posledný kratší krok v každom snímku závisel od rýchlosti počítača a gule mohli skončiť inde.
 	 */
 	/** 0.70.0: úder bielou (rovnaké rozhranie ako vzdialená fyzika v hre). */
-	start(ball, dir, power, side = 0, top = 0, elev = 0) {
+	start(ball, dir, power, side = 0, top = 0, elev = 0) { // mech a ctx (vzdialená fyzika) server nepotrebuje
 		this.events = [];
 		this.firstContact = null;
 		this.firstAt = null;
