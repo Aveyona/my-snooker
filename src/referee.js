@@ -40,6 +40,32 @@ function fullBefore(before, rules) {
 	return fullBall(cue, targets, others, R);
 }
 
+/**
+ * 0.70.6 liga: keď hráčovi skončí nájazd (na rade je súper) a súper by potreboval viac ako 7 trestných bodov
+ * (rozdiel skóre je o viac ako 7 väčší než body na stole, nestačil by mu ani jeden snooker), frame končí
+ * a vyhráva hráč, ktorý dohral. me = hráč, ktorému skončil ťah. Mení res (state, msg). Vráti true, ak frame skončil.
+ */
+function leagueDecided(res, me, reds) {
+	const st = res.state;
+	if (st.over || res.tie || st.turn === me) {
+		return false;
+	}
+	const opp = st.turn;
+	const rem = remaining(st, reds);
+	if (st.scores[me] - st.scores[opp] - rem <= 7) {
+		return false;
+	}
+	st.over = true;
+	st.on = 'done';
+	st.winner = me;
+	delete st.choice;
+	delete st.miss;
+	delete st.mf;
+	res.decided = true;
+	res.msg += ' ' + _t('Súper by potreboval viac ako 7 trestných bodov (viac snookerov), frame končí.');
+	return true;
+}
+
 /** Zápas na viac framov: nový frame ({ rules, frames }), keď frame skončil a víťaz ešte nemá dosť framov. */
 function frameEnd(rules, f) {
 	if (!f || !(f.of > 1) || !rules.over) {
@@ -99,6 +125,9 @@ export function judge(ctx, info) {
 	} else {
 		res = evaluate(rules, { first: info.first, pots, reds, full: fullBefore(info.before, rules) });
 	}
+	if (ctx.k === 'match' && ctx.league) {
+		leagueDecided(res, me, reds);
+	}
 	const sp = [];
 	for (const k of res.respot) {
 		const b = balls.find((x) => x.kind === k);
@@ -146,7 +175,11 @@ export function judge(ctx, info) {
 /** Faul za čas: hráč na rade neudrel včas (ako keby biela netrafila nič, bez miss). */
 export function timeFoul(ctx, reds) {
 	setLang(ctx && ctx.lg);
-	return evaluate({ ...ctx.rules, free: false }, { first: null, pots: [], reds, noMiss: true });
+	const res = evaluate({ ...ctx.rules, free: false }, { first: null, pots: [], reds, noMiss: true });
+	if (ctx.league) {
+		leagueDecided(res, ctx.rules.turn, reds);
+	}
+	return res;
 }
 
 export { snapshot };

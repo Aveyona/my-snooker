@@ -1673,6 +1673,7 @@ export default {
 	'Predĺženie tága 30 cm je nasadené': 'Cue extension 30 cm is on',
 	'Nasadiť predĺženie tága 30 cm': 'Put on the 30 cm cue extension',
 	'Klávesy 1 až 7, Esc alebo F3 zavrie. Predĺženie (30 cm) ostáva nasadené, kým ho nedáš dole (7), a presnosť zhorší len nepatrne (biela uhne najviac o 0,01°). Krížik sa dá použiť aj pri mantineli (položí sa na rám), pavúky nie. Pavúk a trojuholník visia pod stolom (Ctrl a klik).': 'Keys 1 to 7, Esc or F3 closes. The extension (30 cm) stays on until you take it off (7) and barely affects accuracy (the cue ball deviates by at most 0.01°). The cross rest can also be used at the cushion (it rests on the rail), the spiders cannot. The spider and the triangle hang under the table (Ctrl and click).',
+	'Súper by potreboval viac ako 7 trestných bodov (viac snookerov), frame končí.': 'The opponent would need more than 7 penalty points (several snookers), the frame is over.',
 	'Otvoriť: {o}': 'Open: {o}',
 	'My Snooker  |  správy z médií': 'My Snooker  |  news from the media',
 	'Späť za tágo': 'Back to the cue',

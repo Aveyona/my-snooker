@@ -498,7 +498,7 @@ export class Game extends Training {
 		if (!m || !m.rules) {
 			return null;
 		}
-		return { k: m.training ? 'mt' : 'match', rules: m.rules, me: m.me, frames: m.frames || null, lg: LANG };
+		return { k: m.training ? 'mt' : 'match', rules: m.rules, me: m.me, frames: m.frames || null, league: !!m.league, lg: LANG };
 	}
 
 	/** Výsledok rozhodcu k práve dohranému úderu: zo servera (hra) alebo priamo (server). */
@@ -586,7 +586,7 @@ export class Game extends Training {
 		const m = this.match;
 		const off = m.rules.turn;
 		const reds = this.balls.filter((b) => b.kind === 'red' && b.on).length;
-		const res = await timeFoulOf({ k: 'tf', rules: m.rules, lg: LANG }, reds); // 0.70.2: rozhodca na serveri
+		const res = await timeFoulOf({ k: 'tf', rules: m.rules, league: !!m.league, lg: LANG }, reds); // 0.70.2: rozhodca na serveri
 		const why = res.msg.replace(_t('Biela netrafila žiadnu guľu.'), _t('Čas na úder vypršal.'));
 		const names = m.players.map((p) => p.name);
 		delete res.state.choice;
