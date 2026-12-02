@@ -989,6 +989,7 @@ export function buildRoomShell(scene, quality, opts = {}) {
 		ch.rotation.x = Math.PI / 2;
 	}
 	let achData = null;
+	let statsData = null; // 0.70.7: druhá strana tabule = Štatistika
 	let achPage = 0;
 	let achRows = []; // riadky tabule (pre popis pri myši): { k, x, y, w, h } v pixeloch textúry
 	const drawAch = () => {
@@ -1019,6 +1020,96 @@ export function buildRoomShell(scene, quality, opts = {}) {
 		g.textAlign = 'center';
 		g.textBaseline = 'alphabetic';
 		g.font = F(120, 700);
+		const pages = statsData ? 2 : 1;
+		achPage = Math.min(achPage, pages - 1);
+		const pageNo = () => {
+			achRows = [];
+			if (pages > 1) {
+				chalk();
+				g.textAlign = 'right';
+				g.font = F(44);
+				g.globalAlpha = 0.75;
+				const txt = _t('strana {a} / {b}', { a: achPage + 1, b: pages }) + '  ← →';
+				g.fillText(txt, W - 90, H - 60);
+				achRows.push({ k: '__page', x: W - 110 - g.measureText(txt).width, y: H - 130, w: g.measureText(txt).width + 40, h: 110 });
+				g.globalAlpha = 1;
+			}
+		};
+		if (achPage === 1 && statsData) {
+			// 0.70.7: štatistika kriedou
+			const s = statsData;
+			g.fillText(_t('Štatistika'), W / 2, 130);
+			const M = s.matches;
+			const B = s.breaks;
+			const S = s.shots;
+			const L = [
+				[_t('Zápasy'), `${M.played}  (${M.won} : ${M.lost})`],
+				[_t('Úspešnosť'), `${M.pct} %`],
+				[_t('Framy'), `${M.fw} : ${M.fl}`],
+				[_t('Najdlhšia séria výhier'), String(M.bestStreak)],
+				['ELO', `${s.elo.now}  (max ${s.elo.max})`],
+				[_t('Liga'), s.league && s.league.league ? _t('{l}. liga, {r}. miesto', { l: s.league.league, r: s.league.rank }) : '—'],
+				[_t('Najvyšší brejk'), `${B.best}  /  ${B.solo}`],
+				['50+  /  100+', `${B.b50}  /  ${B.b100}`],
+				[_t('Priemerný brejk'), String(B.avg)],
+				[_t('Údery s bodmi'), `${S.pct} %`],
+				[_t('Dlhé potopenia'), String(S.long)],
+				[_t('Faulov na zápas'), String(S.foulsPer)],
+				[_t('Čas na úder'), S.time ? `${S.time} s` : '—'],
+				[_t('Massé  /  skoky'), `${S.masse}  /  ${S.jump}`],
+			];
+			const per = Math.ceil(L.length / 2);
+			const colW = (W - 180) / 2;
+			const top = 230;
+			const rowH = Math.min(88, (H - top - 330) / per);
+			L.forEach(([k, v], i) => {
+				const col = Math.floor(i / per);
+				const x0 = 90 + col * (colW + 40);
+				const y = top + (i % per) * rowH + rowH * 0.7;
+				chalk();
+				g.textAlign = 'left';
+				g.font = F(50, 500);
+				g.globalAlpha = 0.8;
+				g.fillText(k, x0, y);
+				g.globalAlpha = 1;
+				g.textAlign = 'right';
+				g.font = F(54, 700);
+				g.fillText(v, x0 + colW - 60, y);
+			});
+			// ELO krivka
+			const E = s.elo.hist || [];
+			if (E.length > 1) {
+				const gy = top + per * rowH + 40;
+				const gh = H - gy - 160;
+				const lo = Math.min(...E);
+				const sp = Math.max(10, Math.max(...E) - lo);
+				chalk('#bff4f2');
+				g.lineWidth = 5;
+				g.lineCap = 'round';
+				g.lineJoin = 'round';
+				g.beginPath();
+				E.forEach((v, i) => {
+					const x = 120 + (i / (E.length - 1)) * (W - 240);
+					const y = gy + gh - ((v - lo) / sp) * gh;
+					if (i) {
+						g.lineTo(x, y);
+					} else {
+						g.moveTo(x, y);
+					}
+				});
+				g.stroke();
+				chalk();
+				g.textAlign = 'left';
+				g.font = F(40);
+				g.globalAlpha = 0.7;
+				g.fillText(_t('ELO v posledných {n} ligových zápasoch', { n: E.length }), 120, H - 60);
+				g.globalAlpha = 1;
+			}
+			pageNo();
+			g.shadowBlur = 0;
+			achTex.needsUpdate = true;
+			return;
+		}
 		g.fillText(_t('Úspechy'), W / 2, 130);
 		const d = achData;
 		if (!d) {
@@ -1048,13 +1139,11 @@ export function buildRoomShell(scene, quality, opts = {}) {
 		const gen = ACH.filter((a) => a.cat === 'gen');
 		const spec = ACH.filter((a) => a.cat === 'spec');
 		const per = Math.max(gen.length, spec.length);
-		const pages = 1;
-		achPage = 0;
 		const list = [...gen, ...Array(per - gen.length).fill(null), ...spec];
 		const colW = (W - 180) / 2;
 		const top = 345;
 		const rowH = (H - top - 120) / per;
-		achRows = [];
+		pageNo();
 		list.forEach((a, i) => {
 			if (!a) {
 				return;
@@ -1125,14 +1214,6 @@ export function buildRoomShell(scene, quality, opts = {}) {
 			chalk('#ffe27a');
 			g.font = F(56, 700);
 			g.fillText(_t('Nové: {a} – {t}!', { a: a ? a.name : d.last.k, t: TIERS[d.last.t - 1].name.toLowerCase() }), 90, H - 60);
-		}
-		if (pages > 1) {
-			chalk();
-			g.textAlign = 'right';
-			g.font = F(44);
-			g.globalAlpha = 0.75;
-			g.fillText(_t('strana {a} / {b}', { a: achPage + 1, b: pages }), W - 90, H - 60);
-			g.globalAlpha = 1;
 		}
 		g.shadowBlur = 0;
 		achTex.needsUpdate = true;
@@ -1723,7 +1804,13 @@ export function buildRoomShell(scene, quality, opts = {}) {
 			return r ? r.k : null;
 		},
 		achTurn(dir) {
-			achPage = Math.max(0, achPage + dir);
+			const pages = statsData ? 2 : 1;
+			achPage = (achPage + dir + pages) % pages;
+			drawAch();
+		},
+		/** 0.70.7: štatistika na druhú stranu tabule (null = len Úspechy). */
+		setStats(d) {
+			statsData = d || null;
 			drawAch();
 		},
 		paintMoon: { pos: new THREE.Vector3(-2.8, FY + 1.72, RZ - 1.3), look: new THREE.Vector3(-2.8, FY + 1.75, RZ) },

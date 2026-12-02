@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 function mysn_fp_expected() {
 	return array(
-		'0.70.6' => array(
+		'0.70.7' => array(
 			'ps' => '08990d37',
 			'pa' => 'cf9fffc5',
 			'sm' => 'b1cfea12',
@@ -19,7 +19,7 @@ function mysn_fp_expected() {
 			'rl' => '3e60c941',
 			'it' => '24e566f1',
 			'ia' => '16f62b4a',
-			'ip' => 'de7c179c',
+			'ip' => 'f3036c2c',
 			'ts' => 'd32e26fb',
 			'gs' => '494b9b07',
 			'nc' => 'e9d0e6a6',

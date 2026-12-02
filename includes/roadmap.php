@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.70.7', '2. 12. 2026', 'Podrobná štatistika hráča: zápasy (výhry, prehry, úspešnosť, framy, séria, posledné výsledky), liga a ELO s grafom a minulými sezónami, nájazdy (najvyšší brejk, 20+, 50+, storočnice, priemer), údery (údery s bodmi, dlhé potopenia, fauly, faul a miss, čas na úder, massé, skoky), hra o skóre a najčastejší súperi so vzájomnou bilanciou. V telefóne záložka 📊 Štatistika, v menu Účet tlačidlo Moja štatistika; klik na meno hráča (liga, rebríček, zápasy) otvorí jeho štatistiku. Kriedová tabuľa Úspechy má druhú stranu Štatistika (šípky alebo S, ťuk na „strana“).' ),
 		array( '0.70.6', '2. 12. 2026', 'Liga: keď hráčovi skončí nájazd a súper by potreboval viac ako 7 trestných bodov (rozdiel skóre je o viac ako 7 väčší než body na stole), frame automaticky vyhráva hráč, ktorý dohral. Platí aj po faule za čas.' ),
 		array( '0.70.5', '2. 12. 2026', 'Predĺženie tága: namiesto troch (15, 30, 45 cm) je jedno, 30 cm, s čo najmenšou nepresnosťou (biela uhne najviac o 0,01°). F3: 6 nasadiť, 7 dať dole; na mobile ťuknutie nasadí alebo dá dole. Nasadené 15 alebo 45 cm sa zmení na 30 cm.' ),
 		array( '0.70.4', '2. 12. 2026', 'Oprava mierenia pri falši: pri bežnom údere (tágo do 10°, bez skoku) server doladí smer tak, aby biela napriek odklonu od tága a oblúku trafila guľu presne tam, kam ukazuje zameriavacia čiara. Nepresnosť opotrebovanej špice a predĺženia ostáva. Pri vyššom tágu (swerve, massé) sa smer neupravuje.' ),

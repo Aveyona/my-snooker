@@ -1495,10 +1495,19 @@ export function start(root, config = {}) {
 		const rr = renderer.domElement.getBoundingClientRect();
 		const ray = new THREE.Raycaster();
 		ray.setFromCamera(new THREE.Vector2(((e.clientX - rr.left) / rr.width) * 2 - 1, -((e.clientY - rr.top) / rr.height) * 2 + 1), rig.camera);
-		ui.achTip(room.achAt(ray), e.clientX, e.clientY, achData);
+		const k = room.achAt(ray);
+		if (k === '__page') {
+			// 0.70.7: ťuk/klik na „strana 1 / 2“ otočí tabuľu (Úspechy, Štatistika)
+			ui.achTip(null);
+			if (e.type === 'pointerdown') {
+				room.achTurn(1);
+			}
+			return;
+		}
+		ui.achTip(k, e.clientX, e.clientY, achData);
 	};
 	renderer.domElement.addEventListener('pointermove', (e) => e.pointerType === 'mouse' && achHover(e));
-	renderer.domElement.addEventListener('pointerdown', (e) => e.pointerType !== 'mouse' && achHover(e));
+	renderer.domElement.addEventListener('pointerdown', (e) => (e.pointerType !== 'mouse' || view === 'achBoard') && achHover(e));
 	const boardClick = (e) => {
 		if (boardIdx >= 0) {
 			boardFocus(-1);
@@ -4167,6 +4176,19 @@ export function start(root, config = {}) {
 			}
 		},
 		phone: () => ui.openPhone(true),
+		/** 0.70.7: karta so štatistikou hráča (id = 0: moja). */
+		playerStats: async (id) => {
+			if (!online) {
+				ui.showStats(null, _t('Štatistika je len pre prihlásených.'));
+				return;
+			}
+			ui.showStats(null);
+			try {
+				ui.showStats(await online.net.call('stats' + (id ? '?u=' + Number(id) : ''), null, 'GET'));
+			} catch (e) {
+				ui.showStats(null, e.message || _t('Štatistiku sa nepodarilo načítať.'));
+			}
+		},
 		/** Telefón Môj účet: údaje účtu (REST account), zmena mena a hesla. */
 		phoneLoad: async () => {
 			if (!online) {
@@ -4174,8 +4196,9 @@ export function start(root, config = {}) {
 				return;
 			}
 			try {
-				const [d, hi, ach] = await Promise.all([online.net.call('account', null, 'GET'), online.net.call('history', null, 'GET').catch(() => null), online.net.call('ach', null, 'GET').catch(() => null)]);
+				const [d, hi, ach, stats] = await Promise.all([online.net.call('account', null, 'GET'), online.net.call('history', null, 'GET').catch(() => null), online.net.call('ach', null, 'GET').catch(() => null), online.net.call('stats', null, 'GET').catch(() => null)]);
 				d.ach = ach || achData; // 0.32.0: Skúsenosti a Úspechy
+				d.stats = stats; // 0.70.7: podrobná štatistika
 				// 0.29.2: moje tágo a príslušenstvo (z hry) a posledné zápasy (Moje zápasy)
 				const tip = tipOf(cueSpec);
 				d.cue = { name: cueSpec.name, power: cueSpec.power, grip: cueSpec.grip, len: cueSpec.len, tipKind: tip.kind, tipWear: tip.wear || 0, tipNo: tip.no || 1, chalk, ext: settings.cueExt || 0 };
@@ -5046,6 +5069,10 @@ export function start(root, config = {}) {
 				}
 				if (view === 'chair' && lk === 'v') {
 					ui.opts.onAction('readerRss'); // správy z RSS na celú obrazovku
+					return true;
+				}
+				if (view === 'achBoard' && (lk === 'arrowleft' || lk === 'arrowright' || lk === 's')) {
+					room.achTurn(lk === 'arrowleft' ? -1 : 1); // 0.70.7: Úspechy a Štatistika
 					return true;
 				}
 				if ((view === 'news' || view === 'magazine' || view === 'chair') && lk === 'c') {
@@ -6385,6 +6412,10 @@ export function start(root, config = {}) {
 		try {
 			achData = await online.net.call('ach', null, 'GET');
 			room.setAch(achData);
+			online.net
+				.call('stats', null, 'GET')
+				.then((st) => room.setStats(st))
+				.catch(() => {});
 		} catch (e) {
 			// tabuľa ostane, ako bola
 		}

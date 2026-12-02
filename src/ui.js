@@ -112,6 +112,19 @@ export class UI {
 		this.side = 0;
 		this.top = 0;
 		root.classList.add('mysn-ui');
+		// 0.70.7: klik na meno hráča (data-su) otvorí jeho štatistiku
+		document.addEventListener(
+			'click',
+			(e) => {
+				const t = e.target && e.target.closest ? e.target.closest('[data-su]') : null;
+				if (t && root.contains(t)) {
+					e.preventDefault();
+					e.stopPropagation();
+					this.opts.onAction('playerStats', Number(t.dataset.su));
+				}
+			},
+			true,
+		);
 
 		// Horná lišta
 		const bar = h('div', 'mysn-bar');
@@ -1139,12 +1152,17 @@ export class UI {
 				row(_t('Najvyšší brejk'), String(d.solo.brk)) +
 				row(_t('Vlastné tágá'), `${d.cues} z 10`) +
 				`<div class="mysn-acc-links">` +
+				`<button type="button" class="mysn-btn mysn-primary" data-mystats>📊 ${_t('Moja štatistika')}</button>` +
 				`<button type="button" class="mysn-btn" data-privacy>${_t('Ochrana osobných údajov')}</button>` +
 				`<a class="mysn-btn" href="${esc(d.links.logout)}" data-logout>${_t('Odhlásiť sa')}</a>` +
 				`</div>`;
 		}
 		p.innerHTML = `<h3>${_t('Môj účet')}</h3>${body}<button type="button" class="mysn-btn mysn-primary" data-close>${_t('Zavrieť')}</button>`;
 		p.querySelector('[data-close]').addEventListener('click', () => p.classList.add('mysn-hidden'));
+		const ms = p.querySelector('[data-mystats]');
+		if (ms) {
+			ms.addEventListener('click', () => this.opts.onAction('playerStats', 0));
+		}
 		// 0.58.2 ochrana osobných údajov v jazyku hry (hindčina, angličtina, slovenčina)
 		const pv = p.querySelector('[data-privacy]');
 		if (pv) {
@@ -1583,9 +1601,142 @@ export class UI {
 		return n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0';
 	}
 
+	/** Meno hráča, na ktoré sa dá kliknúť (otvorí štatistiku). */
+	static pn(u) {
+		return u && u.id ? `<span class="mysn-pn" data-su="${Number(u.id)}" title="${esc(_t('Štatistika hráča'))}">${esc(u.name)}</span>` : esc(u ? u.name : '');
+	}
+
+	/** Podrobná štatistika hráča (0.70.7): HTML pre telefón aj kartu hráča. */
+	static statsHtml(s) {
+		const n = (x) => String(x || 0);
+		const tile = (v, k) => `<div class="mysn-st-tile"><b>${v}</b><span>${esc(k)}</span></div>`;
+		const row = (k, v) => `<div class="mysn-st-row"><span>${esc(k)}</span><b>${v}</b></div>`;
+		const M = s.matches;
+		const B = s.breaks;
+		const S = s.shots;
+		const E = s.elo;
+		const time = (x) => (x >= 60 ? `${Math.floor(x / 60)} min ${x % 60} s` : `${x} s`);
+		let h1 = '';
+		// zápasy
+		h1 +=
+			`<h4>${_t('Zápasy')}</h4><div class="mysn-st-tiles">` +
+			tile(n(M.played), _t('odohrané')) +
+			tile(n(M.won), _t('výhry')) +
+			tile(n(M.lost), _t('prehry')) +
+			tile(`${M.pct} %`, _t('úspešnosť')) +
+			`</div>` +
+			(M.form.length ? `<div class="mysn-st-form" title="${esc(_t('Posledné zápasy (najnovší vpravo)'))}">${M.form.map((w) => `<i class="${w ? 'mysn-w' : 'mysn-l'}">${w ? _t('V') : _t('P')}</i>`).join('')}</div>` : '') +
+			`<div class="mysn-st-card">` +
+			row(_t('Framy (výhry : prehry)'), `${n(M.fw)} : ${n(M.fl)}`) +
+			row(_t('Najdlhšia séria výhier'), n(M.bestStreak)) +
+			row(_t('Aktuálna séria'), M.streak > 0 ? _t('{n} výhry', { n: M.streak }) : M.streak < 0 ? _t('{n} prehry', { n: -M.streak }) : '—') +
+			row(_t('Vzdal / súper vzdal'), `${n(M.resign)} / ${n(M.oresign)}`) +
+			row(_t('Prehry odpojením a diskvalifikáciou'), n(M.forfeit)) +
+			`</div>`;
+		// liga a ELO
+		const lg = s.league;
+		let graph = '';
+		if (E.hist && E.hist.length > 1) {
+			const lo = Math.min(...E.hist);
+			const hi = Math.max(...E.hist);
+			const sp = Math.max(10, hi - lo);
+			const pts = E.hist.map((v, i) => `${((i / (E.hist.length - 1)) * 300).toFixed(1)},${(70 - ((v - lo) / sp) * 60).toFixed(1)}`).join(' ');
+			graph = `<div class="mysn-st-graph"><svg viewBox="-4 0 308 80" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#3fae5a" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><small>${_t('ELO v posledných {n} ligových zápasoch ({a} až {b})', { n: E.hist.length, a: lo, b: hi })}</small></div>`;
+		}
+		h1 +=
+			`<h4>${_t('Liga')}</h4><div class="mysn-st-card">` +
+			(lg
+				? row(_t('Sezóna'), esc(lg.season)) + (lg.league ? row(_t('Liga a miesto'), _t('{l}. liga, {r}. miesto', { l: lg.league, r: lg.rank })) + row(_t('Body'), n(lg.points)) + row(_t('Výhry : prehry'), `${n(lg.wins)} : ${n(lg.losses)}`) : row(_t('Stav'), _t('zatiaľ bez zápasu')))
+				: row(_t('Stav'), _t('nie je v lige'))) +
+			row(_t('ELO teraz'), E.n ? `${E.now} (${E.n} z.)` : `${E.now} ${_t('(začiatočná)')}`) +
+			row(_t('Najvyššie ELO'), n(E.max)) +
+			`</div>` +
+			graph +
+			(s.past && s.past.length ? `<div class="mysn-st-card">${s.past.map((p) => row(esc(p.season), (p.rank ? _t('{l}. liga, {r}. miesto', { l: p.league, r: p.rank }) : '—') + ` · ${p.wins} : ${p.losses}`)).join('')}</div>` : '');
+		// nájazdy
+		h1 +=
+			`<h4>${_t('Nájazdy (brejky)')}</h4><div class="mysn-st-tiles">` +
+			tile(n(B.best), _t('najvyšší v zápase')) +
+			tile(n(B.solo), _t('najvyšší v hre o skóre')) +
+			tile(n(B.b50), '50+') +
+			tile(n(B.b100), _t('storočnice')) +
+			`</div><div class="mysn-st-card">` +
+			row(_t('Brejky 20+'), n(B.b20)) +
+			row(_t('Priemerný brejk (od 10 bodov)'), n(B.avg)) +
+			row(_t('Priemer bodov na frame'), n(B.frame)) +
+			`</div>`;
+		// údery
+		h1 +=
+			`<h4>${_t('Údery v zápasoch')}</h4><div class="mysn-st-tiles">` +
+			tile(n(S.n), _t('údery')) +
+			tile(`${S.pct} %`, _t('údery s bodmi')) +
+			tile(n(S.long), _t('dlhé potopenia')) +
+			tile(n(S.foulsPer), _t('faulov na zápas')) +
+			`</div><div class="mysn-st-card">` +
+			row(_t('Údery s bodmi'), n(S.pots)) +
+			row(_t('Fauly'), n(S.fouls)) +
+			row(_t('Faul a miss'), n(S.miss)) +
+			row(_t('Trestné body pre súpera'), n(S.given)) +
+			row(_t('Priemerný čas na úder'), S.time ? time(S.time) : '—') +
+			row(_t('Massé údery'), n(S.masse)) +
+			row(_t('Skokové údery'), n(S.jump)) +
+			`</div>`;
+		// hra o skóre
+		h1 +=
+			`<h4>${_t('Hra o skóre')}</h4><div class="mysn-st-card">` +
+			row(_t('Odohrané framy'), n(s.solo.frames)) +
+			row(_t('Najlepšie skóre'), n(s.solo.best)) +
+			row(_t('Priemerné skóre'), n(s.solo.avg)) +
+			`</div>`;
+		// súperi
+		if (s.rivals && s.rivals.length) {
+			h1 += `<h4>${_t('Najčastejší súperi')}</h4><div class="mysn-st-card">${s.rivals.map((r) => row('', '').replace('<span></span><b></b>', `<span>${UI.pn(r.user)}</span><b>${r.w} : ${r.l}</b>`)).join('')}</div>`;
+		}
+		if (s.more) {
+			h1 += `<p class="mysn-st-note">${_t('Štatistika starších zápasov sa ešte dopočítava, otvor ju znova o chvíľu.')}</p>`;
+		}
+		return h1;
+	}
+
+	/** Karta hráča so štatistikou (0.70.7): s = údaje, null = načítava sa, false = zavrieť. */
+	showStats(s, err) {
+		if (!this.statsPanel) {
+			const p = h('div', 'mysn-panel mysn-stats mysn-hidden');
+			for (const t of ['keydown', 'mousedown', 'pointerdown', 'wheel']) {
+				p.addEventListener(t, (e) => e.stopPropagation());
+			}
+			p.addEventListener('keydown', (e) => e.key === 'Escape' && p.classList.add('mysn-hidden'));
+			this.root.appendChild(p);
+			this.statsPanel = p;
+		}
+		const p = this.statsPanel;
+		if (s === false) {
+			p.classList.add('mysn-hidden');
+			return;
+		}
+		let body;
+		if (err) {
+			body = `<p class="mysn-note">${esc(err)}</p>`;
+		} else if (!s) {
+			body = `<p class="mysn-note">${_t('Načítavam štatistiku…')}</p>`;
+		} else {
+			const u = s.user || {};
+			const c = u.country ? countryByCode(u.country) : null;
+			body =
+				`<div class="mysn-acc-head">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" width="56" height="56">` : ''}<div><b>${esc(u.name)}</b>${c ? `<span>${esc(c.name)}</span>` : ''}${u.since ? `<em>${_t('Člen od')} ${esc(u.since)}</em>` : ''}</div></div>` +
+				UI.statsHtml(s);
+		}
+		p.innerHTML = `<h3>📊 ${_t('Štatistika hráča')}</h3>${body}<button type="button" class="mysn-btn mysn-primary" data-close>${_t('Zavrieť')}</button>`;
+		p.querySelector('[data-close]').addEventListener('click', () => p.classList.add('mysn-hidden'));
+		p.classList.remove('mysn-hidden');
+		if (!s) {
+			p.scrollTop = 0;
+		}
+	}
+
 	static histWho(p) {
 		const c = p && p.country ? countryByCode(p.country) : null;
-		return esc(p ? p.name : '') + (c ? ` <span class="mysn-hist-cc">${esc(c.name)}</span>` : '');
+		return UI.pn(p) + (c ? ` <span class="mysn-hist-cc">${esc(c.name)}</span>` : '');
 	}
 
 	/** Zoznam zápasov: d = { list, more, sum }, append = ďalšia strana. */
@@ -2155,7 +2306,7 @@ export class UI {
 		const o = this._lobbyData && this._lobbyData.outgoing;
 		const lst = h('div', 'mysn-live');
 		for (const u of live) {
-			const row = h('div', 'mysn-live-row', `${u.user.avatar ? `<img src="${esc(u.user.avatar)}" alt="">` : '<i></i>'}<span><b>${esc(u.user.name)}</b><em>${_t('{l}. liga, {p} bodov', { l: u.league, p: u.points })}${u.busy ? _t(', hrá partiu') : ''}</em></span>`);
+			const row = h('div', 'mysn-live-row', `${u.user.avatar ? `<img src="${esc(u.user.avatar)}" alt="">` : '<i></i>'}<span><b>${UI.pn(u.user)}</b><em>${_t('{l}. liga, {p} bodov', { l: u.league, p: u.points })}${u.busy ? _t(', hrá partiu') : ''}</em></span>`);
 			const b = this.button(_t('Vyzvať'), 'leagueInvite', _t('Ligová partia: víťaz získa body, ktoré nahral, porazený ich stratí'), u.user.id);
 			b.disabled = !!u.busy || !!(o && o.status === 'invited');
 			row.appendChild(b);
@@ -2183,7 +2334,7 @@ export class UI {
 			body.appendChild(h('tr', 'mysn-lb-gap', _t('<td colspan="6">V tejto lige zatiaľ nikto nie je.</td>')));
 		}
 		for (const r of rows) {
-			body.appendChild(h('tr', r.me ? 'mysn-lb-me' : '', `<td>${r.rank}.</td><td>${esc(r.user.name)}</td><td><b>${r.points}</b></td><td>${r.wins} / ${r.losses}</td><td>${r.best}</td><td>${r.elo || ''}</td>`));
+			body.appendChild(h('tr', r.me ? 'mysn-lb-me' : '', `<td>${r.rank}.</td><td>${UI.pn(r.user)}</td><td><b>${r.points}</b></td><td>${r.wins} / ${r.losses}</td><td>${r.best}</td><td>${r.elo || ''}</td>`));
 		}
 		tb.appendChild(body);
 		B.appendChild(tb);
@@ -2228,7 +2379,7 @@ export class UI {
 				const vb = r.ver === 1 ? ` <span class="mysn-lb-ok" title="${_t('Overené serverom: frame prehral server a výsledok sedí')}">✓</span>` : r.ver === 0 ? ` <span class="mysn-lb-nv" title="${_t('Výsledok spred overovania serverom')}">${_t('neoverené')}</span>` : '';
 				// 0.41.1: hráč pod kontrolou férovej hry (skóre podozrenia od 30)
 				const ck = r.chk ? _t(' <span class="mysn-lb-nv" title="Hráč je pod kontrolou férovej hry (snímky obrazovky)">kontrola</span>') : '';
-				const tr = h('tr', r.me ? 'mysn-lb-me' : '', `<td>${r.rank}.</td><td>${esc(r.user.name)}${ck}</td><td><b>${r.points}</b>${vb}</td><td>${t(r.seconds)}</td><td>${r.brk}</td>`);
+				const tr = h('tr', r.me ? 'mysn-lb-me' : '', `<td>${r.rank}.</td><td>${UI.pn(r.user)}${ck}</td><td><b>${r.points}</b>${vb}</td><td>${t(r.seconds)}</td><td>${r.brk}</td>`);
 				body.appendChild(tr);
 			};
 			d.top.forEach(row);
@@ -3204,6 +3355,9 @@ export class UI {
 					`<h4>${_t('Všeobecné')}</h4><div class="mysn-ach-grid">${grid('gen')}</div>` +
 					`<h4>${_t('Špeciálne údery')}</h4><div class="mysn-ach-grid">${grid('spec')}</div>`;
 			}
+		} else if (tab === 'stats') {
+			// 0.70.7: podrobná štatistika
+			body = d.stats ? `<div class="mysn-st-ph">${UI.statsHtml(d.stats)}</div>` : _t('<p class="mysn-ph-empty">Štatistiku sa nepodarilo načítať.</p>');
 		} else if (tab === 'games') {
 			// posledné zápasy (z Moje zápasy)
 			const lab = { win: [_t('Výhra'), 1], loss: ['Prehra', 0], resign: ['Prehra, vzdal si', 0], resigned: [_t('Výhra, súper vzdal'), 1], disconnect: ['Prehra, spojenie', 0], 'win-disconnect': [_t('Výhra, spojenie súpera'), 1], disq: [_t('Prehra, diskvalifikácia'), 0], 'win-disq': [_t('Výhra, súper diskv.'), 1] };
@@ -3213,7 +3367,7 @@ export class UI {
 						.map((m) => {
 							const [t, ok] = lab[m.result] || [m.result, 0];
 							const dt = m.date ? new Date(m.date * 1000).toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '';
-							return `<div class="mysn-ph-card mysn-ph-game"><div class="mysn-ph-g1"><b>${esc((m.opp && m.opp.name) || _t('Súper'))}${m.opp && m.opp.chk ? _t(' <span class="mysn-lb-nv" title="Hráč je pod kontrolou férovej hry">kontrola</span>') : ''}</b><span class="${ok ? 'mysn-ph-ok' : 'mysn-ph-err'}">${esc(t)}</span></div><div class="mysn-ph-g2"><span>${esc(dt)}</span><b>${m.my} : ${m.their}</b><span>${m.delta ? (m.delta > 0 ? '+' : '') + m.delta + ' b.' : ''}${m.edel ? ` · ELO ${m.edel > 0 ? '+' : ''}${m.edel}` : ''}</span></div></div>`;
+							return `<div class="mysn-ph-card mysn-ph-game"><div class="mysn-ph-g1"><b>${m.opp && m.opp.id ? UI.pn(m.opp) : esc((m.opp && m.opp.name) || _t('Súper'))}${m.opp && m.opp.chk ? _t(' <span class="mysn-lb-nv" title="Hráč je pod kontrolou férovej hry">kontrola</span>') : ''}</b><span class="${ok ? 'mysn-ph-ok' : 'mysn-ph-err'}">${esc(t)}</span></div><div class="mysn-ph-g2"><span>${esc(dt)}</span><b>${m.my} : ${m.their}</b><span>${m.delta ? (m.delta > 0 ? '+' : '') + m.delta + ' b.' : ''}${m.edel ? ` · ELO ${m.edel > 0 ? '+' : ''}${m.edel}` : ''}</span></div></div>`;
 						})
 						.join('') + _t('<p class="mysn-ph-hint">Všetky zápasy a záznamy úderov: kancelária, F7 Moje zápasy.</p>')
 				: _t('<p class="mysn-ph-empty">Zatiaľ žiadny ligový zápas.</p>');
@@ -3230,6 +3384,7 @@ export class UI {
 			['snooker', '🎱', 'Snooker'],
 			['cue', '🥢', _t('Tágo')],
 			['ach', '🏅', _t('Úspechy')],
+			['stats', '📊', _t('Štatistika')],
 			['games', '🏆', _t('Zápasy')],
 			['settings', '⚙️', 'Nastavenia'],
 		];
