@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.70.3', '2. 12. 2026', 'Fyzika: pri najnižšom tágu a bočnej falši je oblúk menší – biela sa od mierenia odchýli len asi o 1 cm (odklon od tága a oblúk sa takmer vyrušia).' ),
 		array( '0.70.2', '1. 12. 2026', 'Pravidlá na serveri: body, fauly, foul and a miss, voľná guľa, farby na spoty, koniec framu, hlásenia rozhodcu aj faul za čas vyhodnocuje server (rozhodca) v jazyku hráča a výsledok pošle s dráhami gúľ. V hre zostali len texty a počet bodov na stole.' ),
 		array( '0.70.1', '1. 12. 2026', 'Mechanika úderu na serveri: sila podľa tága a špice, krieda, napitá voda, odklon bielej pri falši, nepresnosť opotrebovanej špice a predĺženia, šmyk tága, massé a skok počíta server. Hra posiela len to, čo hráč urobil, a výbavu.' ),
 		array( '0.70.0', '1. 12. 2026', 'Fyzika len na serveri: hra už v sebe nemá simuláciu úderov. Úder sa pošle na live server, ten ho odsimuluje a vráti dráhy gúľ, nárazy a jamky; hra ich len prehrá. Platí pre všetky režimy aj prehrávač partií. V hre zostala len geometria stola a zameriavacia čiara.' ),

@@ -72,7 +72,7 @@ export const ELEV_BASE = 4;
 // 0.69.0: aj pri najnižšom tágu (zadok tága je vždy nad mantinelom) je os falše trochu naklonená, takže biela
 // s bočnou falšou ide jemným postupným oblúkom na stranu falše (asi 2,5 až 4 cm na 2 m pri plnej falši)
 // 0.69.3: oblúk rastie s uhlom tága plynulo, bez umelého zosilnenia (predtým 2° navyše dali 5x väčší oblúk)
-const SWERVE_BASE = (2.7 * Math.PI) / 180;
+const SWERVE_BASE = (1.2 * Math.PI) / 180; // 0.70.3: menší oblúk pri najnižšom tágu (predtým 2,7°)
 
 /**
  * Úder tágom do bielej. dir = uhol smeru (radiány, 0 = +x), power 0..1, side a top -1..1 (miesto na guli:
