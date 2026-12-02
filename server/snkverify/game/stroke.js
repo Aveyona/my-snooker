@@ -22,9 +22,9 @@ function tipInaccuracy(wear, kind, tipd) {
 	return d * k * (1 + 2 * (tipd || 0));
 }
 
-/** Nepresnosť od predĺženia tága (stupne). */
+/** Nepresnosť od predĺženia tága (stupne). 0.70.5: jedno predĺženie 30 cm s čo najmenšou nepresnosťou. */
 function extInaccuracy(ext) {
-	return ext >= 0.44 ? 0.1 : ext >= 0.29 ? 0.06 : ext >= 0.14 ? 0.03 : 0;
+	return ext > 0.01 ? 0.01 : 0;
 }
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v);

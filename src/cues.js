@@ -137,7 +137,7 @@ export function tipInaccuracy(wear, kind, spec) {
 
 /** Nepresnosť od predĺženia tága (stupne, najväčší náhodný odklon pri strednom údere): dlhšie tágo sa ťažšie vedie rovno. */
 export function extInaccuracy(ext) {
-	return ext >= 0.44 ? 0.1 : ext >= 0.29 ? 0.06 : ext >= 0.14 ? 0.03 : 0; // znížené (Robo 7. 11. 2026: ±0,25° sa nedalo hrať)
+	return ext > 0.01 ? 0.01 : 0; // 0.70.5: jedno predĺženie 30 cm, čo najmenšia nepresnosť (zobrazenie; úder počíta server)
 }
 
 /** Výhody a nedostatky tág 1 až 10 (panel na stojane F2). */
@@ -282,4 +282,4 @@ export function cueGrip(spec, rest) {
 }
 
 /** Predĺženia tága (metre). */
-export const CUE_EXTS = [0, 0.15, 0.3, 0.45];
+export const CUE_EXTS = [0, 0.3]; // 0.70.5: jedno predĺženie 30 cm

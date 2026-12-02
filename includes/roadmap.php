@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.70.5', '2. 12. 2026', 'Predĺženie tága: namiesto troch (15, 30, 45 cm) je jedno, 30 cm, s čo najmenšou nepresnosťou (biela uhne najviac o 0,01°). F3: 6 nasadiť, 7 dať dole; na mobile ťuknutie nasadí alebo dá dole. Nasadené 15 alebo 45 cm sa zmení na 30 cm.' ),
 		array( '0.70.4', '2. 12. 2026', 'Oprava mierenia pri falši: pri bežnom údere (tágo do 10°, bez skoku) server doladí smer tak, aby biela napriek odklonu od tága a oblúku trafila guľu presne tam, kam ukazuje zameriavacia čiara. Nepresnosť opotrebovanej špice a predĺženia ostáva. Pri vyššom tágu (swerve, massé) sa smer neupravuje.' ),
 		array( '0.70.3', '2. 12. 2026', 'Fyzika: pri najnižšom tágu a bočnej falši je oblúk menší – biela sa od mierenia odchýli len asi o 1 cm (odklon od tága a oblúk sa takmer vyrušia).' ),
 		array( '0.70.2', '1. 12. 2026', 'Pravidlá na serveri: body, fauly, foul and a miss, voľná guľa, farby na spoty, koniec framu, hlásenia rozhodcu aj faul za čas vyhodnocuje server (rozhodca) v jazyku hráča a výsledok pošle s dráhami gúľ. V hre zostali len texty a počet bodov na stole.' ),

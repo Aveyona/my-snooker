@@ -2550,7 +2550,7 @@ export class UI {
 			this._tools = null;
 			return;
 		}
-		this._tools = { toolChalk: !!o.chalk, rackNew: !!o.rack, cueExt: true, cueExtOff: !!o.ext };
+		this._tools = { toolChalk: !!o.chalk, rackNew: !!o.rack, cueExt: !o.ext, cueExtOff: !!o.ext };
 		B.innerHTML = '';
 		// 0.68.5: nadpis a ✕ v jednom riadku, ✕ vpravo a zvislo v strede nadpisu
 		const head = h('div', 'mysn-tools-head', '<h3>' + _t('Príslušenstvo (F3)') + '</h3>');
@@ -2579,8 +2579,7 @@ export class UI {
 		if (o.restNote) {
 			B.appendChild(h('p', 'mysn-note', esc(o.restNote)));
 		}
-		const next = { 0: 15, 15: 30, 30: 45, 45: 15 }[o.ext || 0];
-		row(6, o.ext ? `${_t('Predĺženie tága:')} ${o.ext} cm → ${next} cm` : _t('Nasadiť predĺženie tága 15 cm'), 'cueExt', true);
+		row(6, o.ext ? _t('Predĺženie tága 30 cm je nasadené') : _t('Nasadiť predĺženie tága 30 cm'), 'cueExt', !o.ext);
 		row(7, o.ext ? `${_t('Dať predĺženie dole')} (${o.ext} cm)` : _t('Dať predĺženie dole'), 'cueExtOff', !!o.ext);
 		// 0.68.8: nový frame / nové postavenie gúľ v samostatnej časti pod tlačidlami, nad popismi (kláves 8)
 		if (o.rack) {
@@ -2590,7 +2589,7 @@ export class UI {
 		if (o.reach) {
 			B.appendChild(h('p', 'mysn-note' + (o.reach.ok ? '' : ' mysn-warn'), esc(o.reach.text)));
 		}
-		B.appendChild(h('p', 'mysn-note', _t('Klávesy 1 až 7, Esc alebo F3 zavrie. Predĺženie ostáva nasadené, kým ho nedáš dole (7), a zhoršuje presnosť: biela náhodne uhne až o 0,03° (15 cm), 0,06° (30 cm) alebo 0,1° (45 cm), väčšinou menej, pri silnom údere viac. Krížik sa dá použiť aj pri mantineli (položí sa na rám), pavúky nie. Pavúk a trojuholník visia pod stolom (Ctrl a klik).')));
+		B.appendChild(h('p', 'mysn-note', _t('Klávesy 1 až 7, Esc alebo F3 zavrie. Predĺženie (30 cm) ostáva nasadené, kým ho nedáš dole (7), a presnosť zhorší len nepatrne (biela uhne najviac o 0,01°). Krížik sa dá použiť aj pri mantineli (položí sa na rám), pavúky nie. Pavúk a trojuholník visia pod stolom (Ctrl a klik).')));
 	}
 
 	/** Mapa miestností: pôdorys zhora, klik na miestnosť ukáže kartu s tlačidlami. */
@@ -3928,14 +3927,14 @@ export class UI {
 					}
 					this.cpShow();
 				});
-				// predĺženie tága: ťuknutie prepína 0 → 15 → 30 → 45 cm → dole (ako 6 a 7 v Príslušenstve)
+				// predĺženie tága: ťuknutie nasadí 30 cm alebo dá dole (ako 6 a 7 v Príslušenstve)
 				const extLabel = () => {
 					const e = Math.round(((this.opts.settings && this.opts.settings.cueExt) || 0) * 100);
 					return e ? `${_t('Pred.')}<br>${e} cm` : _t('Predĺž.');
 				};
 				ico('ext', extLabel(), (b) => {
 					const e = Math.round(((this.opts.settings && this.opts.settings.cueExt) || 0) * 100);
-					this.opts.onAction(e >= 45 ? 'cueExtOff' : 'cueExt');
+					this.opts.onAction(e ? 'cueExtOff' : 'cueExt');
 					b.innerHTML = extLabel();
 					b.classList.toggle('mysn-on', !!(this.opts.settings && this.opts.settings.cueExt));
 				});

@@ -131,6 +131,9 @@ export function start(root, config = {}) {
 		return null;
 	}
 	const settings = loadSettings();
+	if (settings.cueExt) {
+		settings.cueExt = 0.3; // 0.70.5: jedno predĺženie 30 cm (staré 15 a 45 cm sa zmenia)
+	}
 	// pomocné čiary mierenia sú vypnuté pre všetkých, prepínač nebude (16. 11. 2026); staré nastavenia sa ignorujú
 	delete settings.guide;
 	settings.lines = false;
@@ -2634,7 +2637,7 @@ export function start(root, config = {}) {
 		const gd = railDist(c.x + dx * g, c.z + dz * g);
 		const ok = gd <= REACH.gripMax;
 		if (!ok && rest) {
-			// s nádstavcom mimo dosahu: úder sa dá, ale natiahnutý a nepresný; s predĺžením 45 cm vysoko,
+			// s nádstavcom mimo dosahu: úder sa dá, ale natiahnutý a nepresný; s predĺžením menej,
 			// bez predĺženia extrémne (biela ide celkom krivo)
 			const over = gd - REACH.gripMax;
 			const ext = settings.cueExt || 0;
@@ -3835,10 +3838,9 @@ export function start(root, config = {}) {
 				reach: mine && game.cue.on ? (() => { const r = reachInfo(); return { ok: r.ok || !!r.stretch, text: r.ok ? _t('Dosiahneš na bielu (mostík do 95 cm, rukoväť do 55 cm od mantinelu).') : reachMsg(r) }; })() : null,
 			});
 		},
-		// predĺženie tága (F3, 6): 0, 15, 30, 45 cm dookola; ostáva nasadené, kým ho nezmeníš
+		// predĺženie tága (F3, 6 nasadiť, 7 dole): jedno, 30 cm (0.70.5); ostáva nasadené, kým ho nedáš dole
 		cueExt: (off) => {
-			const i = CUE_EXTS.indexOf(settings.cueExt || 0);
-			settings.cueExt = off === true ? 0 : CUE_EXTS[i >= CUE_EXTS.length - 1 ? 1 : i + 1]; // 15, 30, 45 dookola; dole je zvlášť (7)
+			settings.cueExt = off === true ? 0 : CUE_EXTS[1];
 			saveSettings(settings);
 			cueSpec = specFor(cueSpec.id);
 			controls.setCue(cueSpec);
