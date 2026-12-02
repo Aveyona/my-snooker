@@ -11,7 +11,7 @@ import zlib from 'node:zlib';
 import { Game, setReferee } from './game/match.js';
 import { judge, timeFoul } from './game/referee.js';
 import { setEngine } from './game/training.js';
-import { restore, inD, R, Physics, createRack, snapshot } from './game/physics.js';
+import { restore, inD, R, Physics, createRack, snapshot, aimTrace, makeBall } from './game/physics.js';
 import { stroke } from './game/stroke.js';
 
 // 0.70.0: hra na serveri počíta skutočnou fyzikou (v prehliadači je len vzdialená fyzika)
@@ -294,6 +294,19 @@ export function simulate(b, s, m = null, j = null) {
 		if (!k || !num(m.cx) || !num(m.cz)) {
 			return { ok: false, error: 'Neplatný úder.' };
 		}
+		// 0.70.4: oprava mierenia – pri bežnom údere s falšou (tágo do 10°, bez skoku a šmyku) sa smer doladí tak,
+		// aby biela napriek odklonu od tága a oblúku prišla tam, kam hráč mieril (k zameranej guli alebo mantinelu)
+		if (!k.miscue && !k.jump && k.elev < 10 && Math.abs(k.side) > 0.01 && Array.isArray(b) && b.length === 22) {
+			const tmp = createRack();
+			restore(tmp, b.map((q, i) => ({ id: i, x: +q[0] || 0, z: +q[1] || 0, on: !!q[2] })));
+			tmp[0].on = true;
+			tmp[0].p.x = m.cx;
+			tmp[0].p.z = m.cz;
+			const tr = aimTrace(tmp, tmp[0], m.dir);
+			const c = aimFix(m.cx, m.cz, m.dir, k, Math.max(0.05, Math.min(4, tr.t)));
+			k.dir = k.aim + c + k.noise;
+			k.fix = c;
+		}
 		s = [k.dir, k.power, k.side, k.top, k.elev, m.cx, m.cz];
 	}
 	if (!Array.isArray(b) || b.length < 1 || b.length > 40 || !Array.isArray(s) || s.length !== 7 || !s.every(num)) {
@@ -408,6 +421,42 @@ export function simulate(b, s, m = null, j = null) {
 		fa: ph.firstAt ? [Math.round(ph.firstAt.x * 1e4) / 1e4, Math.round(ph.firstAt.z * 1e4) / 1e4] : null,
 		end,
 	};
+}
+
+/**
+ * 0.70.4: oprava mierenia. Biela sama (bez ostatných gúľ) sa nasimuluje so smerom aim + c; c sa doladí, kým biela
+ * vo vzdialenosti dist v smere mierenia neleží na čiare mierenia. Vráti opravu c (rad).
+ */
+function aimFix(cx, cz, aimDir, k, dist) {
+	const ux = Math.cos(aimDir);
+	const uz = Math.sin(aimDir);
+	let c = 0;
+	for (let it = 0; it < 4; it++) {
+		const w = makeBall(0, 'white', cx, cz);
+		const ph = new Physics([w]);
+		ph.start(w, k.aim + c, k.power, k.side, k.top, k.elev);
+		let along = 0;
+		let lat = 0;
+		for (let t = 0; t < 6; t += 1 / 240) {
+			const moving = ph.advance(1 / 240);
+			const dx = w.p.x - cx;
+			const dz = w.p.z - cz;
+			along = dx * ux + dz * uz;
+			lat = -dx * uz + dz * ux;
+			if (along >= dist || !moving) {
+				break;
+			}
+		}
+		if (along < 0.02) {
+			break;
+		}
+		const err = Math.atan2(lat, along);
+		c -= err;
+		if (Math.abs(err) < 2e-5) {
+			break;
+		}
+	}
+	return Math.max(-0.08, Math.min(0.08, c));
 }
 
 // 0.70.0: obmedzenie simulácií na hráča (alebo IP): najviac 6 za 2 s a 400 za 10 minút

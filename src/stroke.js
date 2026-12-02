@@ -57,6 +57,7 @@ export function stroke(m, rnd = Math.random) {
 	const TK = TIP_KINDS[tip.kind] || TIP_KINDS.medium;
 	const wearK = wear < 0.7 ? 1 : 1 - Math.min(1, (wear - 0.7) / 0.3) * 0.5;
 	let dir = m.dir;
+	let noise = 0; // náhodné odchýlky (nepresnosť, šmyk) – oprava mierenia (server) ich nevyrovnáva
 	let power = Math.min(1, raw * cPower * TK.power);
 	// krieda a napitá voda (s kriedou 3x, bez kriedy 4x, spolu stále slabšie ako s kriedou)
 	const wk = water ? (chalk ? 3 : 4) : 1;
@@ -70,7 +71,7 @@ export function stroke(m, rnd = Math.random) {
 	if (missChance && spun && rnd() < missChance) {
 		miscue = true;
 		power *= 0.35;
-		dir += (rnd() - 0.5) * 0.12;
+		noise += (rnd() - 0.5) * 0.12;
 		side = 0;
 		top = 0;
 	}
@@ -82,23 +83,23 @@ export function stroke(m, rnd = Math.random) {
 	const inacc = (tipInaccuracy(wear, tip.kind, tipd) + stretchDeg) * (0.75 + 0.5 * power);
 	const extDeg = extInaccuracy(ext) * (0.75 + 0.5 * power);
 	if (inacc > 0) {
-		dir += ((rnd() * 2 - 1) * inacc * Math.PI) / 180;
+		noise += ((rnd() * 2 - 1) * inacc * Math.PI) / 180;
 	}
 	if (extDeg > 0) {
 		const r = (rnd() + rnd() + rnd()) / 1.5 - 1;
-		dir += (r * extDeg * Math.PI) / 180;
+		noise += (r * extDeg * Math.PI) / 180;
 	}
 	// massé (od 45°): bez kriedy častý šmyk, od 30° väčší rozptyl
 	const masse = elev >= 45;
 	if (!miscue && masse && !chalk && spun && rnd() < 0.35) {
 		miscue = true;
 		power *= 0.35;
-		dir += (rnd() - 0.5) * 0.12;
+		noise += (rnd() - 0.5) * 0.12;
 		side = 0;
 		top = 0;
 	}
 	if (!miscue && elev >= 30) {
-		dir += ((rnd() * 2 - 1) * ((elev - 30) / 50) * 1.5 * Math.PI) / 180;
+		noise += ((rnd() * 2 - 1) * ((elev - 30) / 50) * 1.5 * Math.PI) / 180;
 	}
 	// skok: rozhoduje bod na bielej a sila ťahu (fyzika ho pozná podľa top pod JUMP_TOP)
 	let jump = false;
@@ -109,5 +110,6 @@ export function stroke(m, rnd = Math.random) {
 		top = JUMP_TOP + 0.01;
 	}
 	// m = násobok sily (tágo × špica) a šmyk pre kontrolu sily ťahu na serveri
-	return { dir, power, side, top, elev, miscue: miscue ? 1 : 0, jump: jump ? 1 : 0, masse: masse && !miscue ? 1 : 0, m: Math.round(cPower * TK.power * 1e6) / 1e6 };
+	// dir = výsledný smer; aim = smer bez náhody (oprava mierenia ho doladí), noise = náhodná časť
+	return { dir: dir + noise, aim: dir, noise, power, side, top, elev, miscue: miscue ? 1 : 0, jump: jump ? 1 : 0, masse: masse && !miscue ? 1 : 0, m: Math.round(cPower * TK.power * 1e6) / 1e6 };
 }
