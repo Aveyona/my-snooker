@@ -492,7 +492,7 @@ export function buildStadium(scene, quality, clock = 45) {
 			row(_t('Shift+koliesko'), _t('uhol tága (swerve, massé)'));
 			row(_t('Pravé drž'), _t('posun pohľadu okolo gule'));
 			row(_t('Koliesko'), _t('priblíženie a oddialenie'));
-			box(_t('Na úder máš {n} sekúnd, inak faul za čas.', { n: clock }));
+			box(_t('Na úder máš {n} sekúnd, inak faul za čas. Bez času sa hrá, len keď ho vypnú obaja hráči.', { n: clock }));
 		} else if (padPage === 1) {
 			head(_t('Klávesy hráča (v partii)'));
 			row('N', _t('napiť sa vody: ďalší úder falša 15×'), 230);

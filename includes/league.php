@@ -68,6 +68,9 @@ function mysn_clock_last() {
 /** Čas na ťah v ligovom zápase (sekundy): podľa sezóny zápasu, inak aktuálnej sezóny. */
 function mysn_shot_clock( $m = null ) {
 	global $wpdb;
+	if ( $m && ! empty( $m['league'] ) && function_exists( 'mysn_league_timed' ) && ! mysn_league_timed( $m ) ) {
+		return MYSN_CLOCK_SOFT; // 0.71.0: obaja vypli čas – len poistka proti zdržiavaniu
+	}
 	static $cache = array();
 	$sid = $m && ! empty( $m['season_id'] ) ? (int) $m['season_id'] : 0;
 	if ( ! $sid ) {

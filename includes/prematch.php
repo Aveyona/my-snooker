@@ -7,6 +7,8 @@
  * alebo nechá rozbíjať súpera; ďalšie framy sa striedajú. Kto do 40 s nevyberie, server vyberie náhodne;
  * víťaz, ktorý do 20 s nerozhodne, rozbíja. Ligový zápas: každý pri žrebe zapne alebo vypne komentátora Ruda,
  * Rudo hovorí, len keď ho chcú obaja (platí pre celý zápas aj pre divákov).
+ * 0.71.0: ligový zápas aj s voľbou Hra na čas (45 s): čas platí, okrem prípadu, keď ho vypnú obaja; voľba sa pri
+ * konci žrebu zapíše do matches.opts (lclock), bez času platí skrytá poistka MYSN_CLOCK_SOFT s na úder.
  * Stav žrebu je v transient mysn_pre_{id}; do hry ide v mysn_match_out ako pre a rudo.
  */
 
@@ -16,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 const MYSN_PRE_PICK = 40; // s na výber kameň, papier, nožnice
 const MYSN_PRE_WIN  = 20; // s na rozhodnutie víťaza žrebu
+const MYSN_CLOCK_SOFT = 180; // 0.71.0: ligový zápas bez času – poistka proti zdržiavaniu (s na úder)
 
 function mysn_pre_get( $id ) {
 	$p = get_transient( 'mysn_pre_' . (int) $id );
@@ -41,6 +44,7 @@ function mysn_pre_start( $m ) {
 			'last'  => null,
 			'win'   => -1,
 			'rudo'  => array( 1, 1 ),
+			'clock' => array( 1, 1 ), // 0.71.0 hra na čas: chce ju hráč 1, hráč 2
 			'done'  => 0,
 			'brk'   => -1,
 		)
@@ -57,6 +61,16 @@ function mysn_pre_active( $m ) {
 function mysn_pre_rudo( $m ) {
 	$p = mysn_pre_get( $m['id'] );
 	return ! $p || ( ! empty( $p['rudo'][0] ) && ! empty( $p['rudo'][1] ) );
+}
+
+/** 0.71.0: hrá sa ligový zápas na čas? Rozhodnuté (opts.lclock), inak podľa žrebu; čas platí, ak ho nevypnú obaja. */
+function mysn_league_timed( $m ) {
+	$o = ! empty( $m['opts'] ) ? json_decode( (string) $m['opts'], true ) : null;
+	if ( is_array( $o ) && isset( $o['lclock'] ) ) {
+		return (bool) $o['lclock'];
+	}
+	$p = mysn_pre_get( $m['id'] );
+	return ! $p || ! isset( $p['clock'] ) || ! empty( $p['clock'][0] ) || ! empty( $p['clock'][1] );
 }
 
 /** Kto vyhral: r kameň, p papier, s nožnice. 0/1, -1 = rovnosť. */
@@ -97,9 +111,15 @@ function mysn_pre_finish( $m, &$p, $brk ) {
 		$st['frames']['first'] = $brk; // ďalšie framy rozbíja striedavo od toho, kto rozbíjal prvý
 	}
 	$now = time();
+	$o   = ! empty( $m['opts'] ) ? json_decode( (string) $m['opts'], true ) : array();
+	$o   = is_array( $o ) ? $o : array();
+	if ( ! empty( $m['league'] ) ) {
+		$o['lclock'] = ( ! isset( $p['clock'] ) || ! empty( $p['clock'][0] ) || ! empty( $p['clock'][1] ) ) ? 1 : 0; // 0.71.0 voľba sa uzamkne
+	}
 	mysn_update_match(
 		$m['id'],
 		array(
+			'opts'   => $o ? wp_json_encode( $o ) : $m['opts'],
 			'seq'    => (int) $m['seq'] + 1,
 			'state'  => wp_json_encode( $st ),
 			'turn'   => $brk,
@@ -145,11 +165,12 @@ function mysn_pre_out( $m, $me ) {
 		'done'  => (int) $p['done'],
 		'brk'   => (int) $p['brk'],
 		'rudo'  => array( (int) $p['rudo'][0], (int) $p['rudo'][1] ),
+		'clock' => isset( $p['clock'] ) ? array( (int) $p['clock'][0], (int) $p['clock'][1] ) : array( 1, 1 ),
 		'left'  => max( 0, $lim - ( time() - (int) $p['t'] ) ),
 	);
 }
 
-/** POST /prematch: id, rps (r, p, s), rudo (0/1), pick (break, pass). */
+/** POST /prematch: id, rps (r, p, s), rudo (0/1), clock (0/1, liga), pick (break, pass). */
 function mysn_rest_prematch( $req ) {
 	$r = mysn_my_match( $req );
 	if ( is_wp_error( $r ) ) {
@@ -162,6 +183,12 @@ function mysn_rest_prematch( $req ) {
 	}
 	if ( null !== $req->get_param( 'rudo' ) ) {
 		$p['rudo'][ $me ] = $req->get_param( 'rudo' ) ? 1 : 0;
+	}
+	if ( null !== $req->get_param( 'clock' ) && ! empty( $m['league'] ) ) {
+		if ( ! isset( $p['clock'] ) ) {
+			$p['clock'] = array( 1, 1 );
+		}
+		$p['clock'][ $me ] = $req->get_param( 'clock' ) ? 1 : 0; // 0.71.0
 	}
 	$rps = sanitize_key( (string) $req->get_param( 'rps' ) );
 	if ( $p['win'] < 0 && in_array( $rps, array( 'r', 'p', 's' ), true ) && '' === $p['pick'][ $me ] ) {

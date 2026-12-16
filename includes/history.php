@@ -49,7 +49,7 @@ function mysn_rest_history( $req ) {
 	$t      = mysn_table( 'matches' );
 	$before = (int) $req->get_param( 'before' );
 	$where  = $wpdb->prepare( "league = 1 AND (p1 = %d OR p2 = %d) AND status IN ('active','finished','annulled','paused')", $uid, $uid );
-	$rows   = $wpdb->get_results( "SELECT id, p1, p2, status, created, updated, score1, score2, winner, result, season_id, delta, elo1, elo2, edel1, edel2 FROM $t WHERE $where" . ( $before ? $wpdb->prepare( ' AND id < %d', $before ) : '' ) . ' ORDER BY id DESC LIMIT 21', ARRAY_A ); // phpcs:ignore
+	$rows   = $wpdb->get_results( "SELECT id, p1, p2, status, created, updated, score1, score2, winner, result, season_id, delta, elo1, elo2, edel1, edel2, opts FROM $t WHERE $where" . ( $before ? $wpdb->prepare( ' AND id < %d', $before ) : '' ) . ' ORDER BY id DESC LIMIT 21', ARRAY_A ); // phpcs:ignore
 	$more   = count( $rows ) > 20;
 	$list   = array();
 	foreach ( array_slice( $rows, 0, 20 ) as $m ) {
@@ -67,6 +67,7 @@ function mysn_rest_history( $req ) {
 			'delta'  => $won ? max( 0, (int) $m['delta'] ) : ( $lost ? -max( 0, (int) $m['delta'] ) : 0 ),
 			'elo'    => (int) ( 0 === $me ? $m['elo1'] : $m['elo2'] ),
 			'edel'   => (int) ( 0 === $me ? $m['edel1'] : $m['edel2'] ),
+			'timed'  => function_exists( 'mysn_league_timed' ) && 'finished' === $m['status'] ? ( mysn_league_timed( $m ) ? 1 : 0 ) : -1, // 0.71.0
 		);
 	}
 	$out = array(

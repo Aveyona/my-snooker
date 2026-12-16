@@ -1293,7 +1293,7 @@ export class UI {
 		el.classList.remove('mysn-hidden');
 		el.classList.toggle('mysn-clock-warn', sec <= 10);
 		el.classList.toggle('mysn-clock-mine', !!mine);
-		el.innerHTML = `<span>${mine ? _t('Tvoj čas') : _t('Čas na úder')}</span><b>0:${String(sec).padStart(2, '0')}</b>`;
+		el.innerHTML = `<span>${mine ? _t('Tvoj čas') : _t('Čas na úder')}</span><b>${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}</b>`;
 		// posledných 5 sekúnd: veľký odpočet uprostred, pri nule Čas!
 		big.classList.toggle('mysn-hidden', sec > 5);
 		if (sec <= 5) {
@@ -1504,7 +1504,7 @@ export class UI {
 				li(_t('Vzdať frame'), _t('Keď už potrebuješ snookery, hra ponúkne vzdať frame (súper ho vyhrá) alebo pokračovať.')) +
 				li(_t('Správanie'), _t('Grgnutie a prdnutie sa v lige trestá: 2. napomenutie, 3. až 5. súper +4, 6. diskvalifikácia. Podrobne v bloku na strane 2.')) +
 				li(_t('Séria (brejk)'), _t('Kým hráč potápa, pokračuje. Keď nič nespadne, je na rade súper.')) +
-				li(_t('Čas na úder'), _t('V lige {n} sekúnd, inak faul za čas.', { n: clock })) +
+				li(_t('Čas na úder'), _t('V lige {n} sekúnd, inak faul za čas. Pred zápasom ho môžu hráči vypnúť, platí to len vtedy, keď ho vypnú obaja (potom je poistka 3 minúty na úder).', { n: clock })) +
 				li(_t('Koniec frame'), _t('Keď spadne posledná čierna. Vyhráva hráč s viac bodmi.')) +
 				_t('</ul><p class="mysn-rules-foot">F1 alebo Esc: späť do hry</p>');
 		}
@@ -1769,7 +1769,7 @@ export class UI {
 			const row = h(
 				'button',
 				'mysn-hist-row mysn-hist-' + cls,
-				`<span class="mysn-hist-date">${UI.histDate(m.date)}</span><span class="mysn-hist-opp">${UI.histWho(m.opp)}</span>` +
+				`<span class="mysn-hist-date">${UI.histDate(m.date)}</span><span class="mysn-hist-opp">${UI.histWho(m.opp)}${m.timed === 1 ? ` <span class="mysn-hist-cc" title="${esc(_t('Hra na čas'))}">⏱</span>` : m.timed === 0 ? ` <span class="mysn-hist-cc" title="${esc(_t('Bez časového limitu'))}">∞</span>` : ''}</span>` +
 					`<span class="mysn-hist-score">${m.my} : ${m.their}</span><span class="mysn-hist-res">${txt}</span>` +
 					`<span class="mysn-hist-delta">${m.delta > 0 ? '+' + m.delta : m.delta < 0 ? '−' + Math.abs(m.delta) : ''}${m.elo ? `<small title="${_t('ELO po zápase')}">ELO ${m.elo} (${m.edel > 0 ? '+' + m.edel : '−' + Math.abs(m.edel)})</small>` : ''}</span>`
 			);
@@ -3007,6 +3007,9 @@ export class UI {
 				if (e.target.matches('input[data-rudo]')) {
 					this.opts.onAction('prematch', { rudo: e.target.checked ? 1 : 0 });
 				}
+				if (e.target.matches('input[data-clock]')) {
+					this.opts.onAction('prematch', { clock: e.target.checked ? 1 : 0 }); // 0.71.0 hra na čas
+				}
 			});
 			this.root.appendChild(this.preEl);
 		}
@@ -3038,6 +3041,16 @@ export class UI {
 		if (info.league) {
 			const r = pre.rudo || [1, 1];
 			body += `<label class="mysn-pre-rudo"><input type="checkbox" data-rudo ${r[me] ? 'checked' : ''}> ${_t('Komentátor Rudo')}</label><div class="mysn-choice-n">${r[1 - me] ? _t('Rudo hovorí, len keď ho chcú obaja hráči.') : _t('{n} Ruda vypol, v zápase bude mlčať.', { n: opp })}</div>`;
+			// 0.71.0: hra na čas – platí, okrem prípadu, keď ju vypnú obaja; voľbu súpera vidno hneď
+			const c = pre.clock || [1, 1];
+			const sec = info.clock || 45;
+			const timed = c[0] || c[1];
+			const yn = (v) => (v ? `<b class="mysn-pre-y">${_t('na čas')}</b>` : `<b class="mysn-pre-n">${_t('bez času')}</b>`);
+			body +=
+				`<label class="mysn-pre-rudo"><input type="checkbox" data-clock ${c[me] ? 'checked' : ''}> ⏱ ${_t('Hra na čas ({n} s na úder)', { n: sec })}</label>` +
+				`<div class="mysn-choice-n">${_t('Ty')}: ${yn(c[me])} · ${opp}: ${yn(c[1 - me])}</div>` +
+				`<div class="mysn-pre-res ${timed ? 'mysn-pre-on' : 'mysn-pre-off'}">${timed ? _t('Hrá sa na čas: {n} s na úder.', { n: sec }) : _t('Hrá sa bez časového limitu.')}</div>` +
+				`<div class="mysn-choice-n">${_t('Bez času sa hrá, len keď ho vypnú obaja hráči.')}</div>`;
 		}
 		body += `<div class="mysn-choice-n mysn-pre-left"></div>`;
 		this.preEl.innerHTML = body;

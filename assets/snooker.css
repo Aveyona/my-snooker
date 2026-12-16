@@ -1254,3 +1254,10 @@ body.mysn-page { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans
 .mysn-st-ph .mysn-st-tile { background: #fff; box-shadow: 0 1px 3px #0001; }
 .mysn-st-ph .mysn-st-card, .mysn-st-ph .mysn-st-graph { background: #fff; box-shadow: 0 1px 3px #0001; }
 .mysn-ph-tabs button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 0.71.0: hra na čas pred ligovým zápasom */
+.mysn-pre b.mysn-pre-y { color: #7ee08f; }
+.mysn-pre b.mysn-pre-n { color: #f0b35a; }
+.mysn-pre-res { margin: 6px 0 2px; padding: 6px 10px; border-radius: 8px; font-weight: 700; text-align: center; }
+.mysn-pre-res.mysn-pre-on { background: rgba(63, 174, 90, .22); color: #bff3c8; }
+.mysn-pre-res.mysn-pre-off { background: rgba(240, 179, 90, .2); color: #ffd9a3; }

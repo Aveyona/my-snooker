@@ -264,6 +264,12 @@ add_action(
 	'plugins_loaded',
 	function () {
 		mysn_fix_match30();
+		if ( ! get_option( 'mysn_clk45' ) ) {
+			// 0.71.0: ligový čas na úder 45 s pre aktuálnu sezónu (jednorazovo)
+			global $wpdb;
+			$wpdb->query( 'UPDATE ' . mysn_table( 'seasons' ) . " SET clock = 45 WHERE status = 'active'" ); // phpcs:ignore
+			update_option( 'mysn_clk45', 1, true );
+		}
 		if ( get_option( 'mysn_db' ) !== MYSN_DB_VERSION ) {
 			mysn_db_install();
 		}

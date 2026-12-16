@@ -1383,10 +1383,10 @@ export function start(root, config = {}) {
 			return null; // 0.44.0: počas žrebu čas na ťah nebeží
 		}
 		if (m && (m.league || m.clock > 0) && m.rules && !m.rules.over && m.turnAt && !game.spectating) {
-			return { left: clockOf(m.clock) - (Date.now() - m.turnAt) / 1000, mine: m.turn === m.me };
+			return { left: clockOf(m.clock) - (Date.now() - m.turnAt) / 1000, mine: m.turn === m.me, soft: !!(m.league && m.soft) };
 		}
 		if (game.spectating && watchScreen && watchTurnAt && watchScreen.turn >= 0 && game.spectating.kind === 'league') {
-			return { left: clockOf(watchScreen.clock) - (Date.now() - watchTurnAt) / 1000, mine: false };
+			return { left: clockOf(watchScreen.clock) - (Date.now() - watchTurnAt) / 1000, mine: false, soft: !!watchScreen.soft };
 		}
 		return null;
 	};
@@ -1781,7 +1781,7 @@ export function start(root, config = {}) {
 		const ld = leagueData;
 		const footer = ld && ld.season ? _t('{s}  ·  do konca {n} dní', { s: ld.season.name, n: ld.season.daysLeft }) : _t('My Snooker liga');
 		const clk = shotClock();
-		const clkTxt = clk ? ` · ${Math.max(0, Math.ceil(clk.left))} s` : '';
+		const clkTxt = clk && !(clk.soft && clk.left > 60) ? ` · ${Math.max(0, Math.ceil(clk.left))} s` : '';
 		if (game.spectating && watchScreen) {
 			const w = watchScreen;
 			stadium.setScreen({
@@ -5725,7 +5725,7 @@ export function start(root, config = {}) {
 			notice: (k) => notice(k), // 0.44.1: zvuky upozornení
 			// 0.44.0: žreb pred zápasom; po skončení hlásenie, kto rozbíja
 			pre: (pre, m) => {
-				ui.prematch(pre, { me: m.me, names: m.players.map((p) => p.name), league: !!m.league });
+				ui.prematch(pre, { me: m.me, names: m.players.map((p) => p.name), league: !!m.league, clock: config.clock || 45 });
 				if (pre && !pre.done) {
 					preShown = true;
 					controls.uncapture();
@@ -5733,7 +5733,7 @@ export function start(root, config = {}) {
 					preShown = false;
 					const n = m.players.map((p) => p.name);
 					const w = pre.win >= 0 ? n[pre.win] : '';
-					ui.toast((w ? _t('{w} vyhral žreb, rozbíja {b}.', { w, b: n[pre.brk] }) : _t('Rozbíja {b}.', { b: n[pre.brk] })) + (m.league && !m.rudo ? ' ' + _t('Komentátor Rudo je v tomto zápase vypnutý.') : ''));
+					ui.toast((w ? _t('{w} vyhral žreb, rozbíja {b}.', { w, b: n[pre.brk] }) : _t('Rozbíja {b}.', { b: n[pre.brk] })) + (m.league && !m.rudo ? ' ' + _t('Komentátor Rudo je v tomto zápase vypnutý.') : '') + (m.league ? ' ' + (m.soft ? _t('Hrá sa bez časového limitu.') : _t('Hrá sa na čas: {n} s na úder.', { n: clockOf(m.clock) })) : ''));
 					if (m.league && refVoice.on() && m.players[pre.brk]) {
 						refVoice.say('ref-start', 600); // rozhodca ohlási začiatok a hráča, ktorý po žrebe rozbíja
 						refVoice.sayName(m.players[pre.brk].id, 600);
@@ -7568,7 +7568,17 @@ export function start(root, config = {}) {
 		}
 		// časomiera ligového zápasu: čas na ťah podľa sezóny (predvolene 45 s), posledných 5 s veľký odpočet, potom faul za čas
 		const clk = shotClock();
-		if (clk) {
+		// 0.71.0: zápas bez času – poistka (3 min) sa ukáže až v posledných 60 s
+		const clkHid = clk && clk.soft && clk.left > 60;
+		if (clk && clk.soft && clk.left <= 60 && clockSec > 60 && clk.mine) {
+			ui.toast(_t('Zostáva 60 s na úder, potom faul za čas.'));
+		}
+		if (clkHid) {
+			if (clockSec > 0 && clockSec <= 60) {
+				ui.setClock(null);
+			}
+			clockSec = Math.ceil(clk.left);
+		} else if (clk) {
 			const sec = Math.max(0, Math.ceil(clk.left));
 			if (sec !== clockSec) {
 				clockSec = sec;

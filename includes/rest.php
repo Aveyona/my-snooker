@@ -244,6 +244,7 @@ function mysn_match_out( $m, $uid ) {
 		'league'  => (int) ( $m['league'] ?? 0 ),
 		'tier'    => ! empty( $m['league'] ) ? mysn_match_tier( $m ) : 0, // číslo ligy (1 až 4) pre mantinel na štadióne
 		'clock'   => ! empty( $m['league'] ) ? mysn_shot_clock( $m ) : ( function_exists( 'mysn_match_opt_clock' ) ? mysn_match_opt_clock( $m ) : 0 ), // čas na ťah (sekundy): liga podľa sezóny, lobby podľa nastavenia
+		'soft'    => ! empty( $m['league'] ) && function_exists( 'mysn_league_timed' ) && ! mysn_league_timed( $m ) ? 1 : 0, // 0.71.0 bez času (skrytá poistka)
 		'opts'    => ! empty( $m['opts'] ) ? json_decode( (string) $m['opts'], true ) : null, // 0.53.0 nastavenia lobby (miestnosť)
 		// časomiera podľa servera: skutočný začiatok ťahu (s), ťah, ku ktorému patrí, a čas servera (ms) na prepočet hodín
 		'turnat'  => (int) ( $m['turnat'] ?? 0 ),
