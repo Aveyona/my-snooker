@@ -2,7 +2,7 @@
  * My Snooker: 3D gule (farba, lesk, rotácia podľa fyziky, padanie do jamky).
  */
 import * as THREE from 'three';
-import { R, COLOURS, POCKETS } from './geometry.js';
+import { R, COLOURS, POCKETS, L, W } from './geometry.js';
 import { BASKET, basketAt } from './table.js';
 
 /** Textúra gule: farba a dve jemné bodky, aby bolo vidieť, ako sa guľa otáča (falše). */
@@ -105,7 +105,7 @@ export class BallViews {
 		// jeden kužeľ (bez driečku), s medzerou od gule
 		const head = new THREE.Mesh(new THREE.ConeGeometry(R * 0.38, R * 1.3, 24), arrowMat);
 		head.rotation.z = -Math.PI / 2; // hrot smerom +x
-		head.position.x = R * 1.9; // spolu s posunom skupiny: základňa 1,85 R od stredu gule (medzera od gule), hrot 3,15 R
+		head.position.x = R * 1.9; // základňa 1,25 R a hrot 2,55 R od začiatku skupiny; skupina sa posúva v highlight()
 		this.arrow.add(head);
 		this.arrow.visible = false;
 		this.arrow.renderOrder = 3;
@@ -235,7 +235,45 @@ export class BallViews {
 		if (ghost) {
 			// guľa pôjde po spojnici stredov v okamihu dotyku (biela v mieste dotyku → stred gule)
 			const ang = Math.atan2(ball.p.z - ghost.z, ball.p.x - ghost.x);
-			this.arrow.position.set(ball.p.x + Math.cos(ang) * R * 0.6, R, ball.p.z + Math.sin(ang) * R * 0.6);
+			// 0.71.1: šípka ďalej od gule (základňa 3 R, hrot 4,3 R od stredu); pri mantineli alebo inej guli
+			// sa prisunie ku guli, a keď sa nezmestí ani tesne pri nej, plynulo zmizne
+			const cx = Math.cos(ang);
+			const cz = Math.sin(ang);
+			let free = Infinity; // voľné miesto od stredu gule v smere šípky
+			if (cx > 1e-6) {
+				free = Math.min(free, (L / 2 - ball.p.x) / cx);
+			} else if (cx < -1e-6) {
+				free = Math.min(free, (-L / 2 - ball.p.x) / cx);
+			}
+			if (cz > 1e-6) {
+				free = Math.min(free, (W / 2 - ball.p.z) / cz);
+			} else if (cz < -1e-6) {
+				free = Math.min(free, (-W / 2 - ball.p.z) / cz);
+			}
+			const rr = R * 1.25; // guľa v ceste aj so šírkou šípky
+			for (const it of this.items) {
+				const o = it.ball;
+				if (o === ball || !o.on) {
+					continue;
+				}
+				const dx = o.p.x - ball.p.x;
+				const dz = o.p.z - ball.p.z;
+				const t = dx * cx + dz * cz;
+				const side = Math.abs(dx * cz - dz * cx);
+				if (t > 0 && side < rr) {
+					free = Math.min(free, t - Math.sqrt(rr * rr - side * side));
+				}
+			}
+			const tipMax = free - R * 0.2; // rezerva pred mantinelom alebo guľou
+			const want = Math.max(-0.1 * R, Math.min(1.75 * R, tipMax - 2.55 * R)); // posun skupiny: hrot = posun + 2,55 R
+			const fade = Math.max(0, Math.min(1, (tipMax - 2.0 * R) / (0.45 * R))); // nezmestí sa ani pri guli: zmizne
+			const k = this._arrBall === ball ? 1 - Math.exp(-Math.min(0.1, dt) * 14) : 1; // plynulý prechod, nová guľa hneď
+			this._arrBall = ball;
+			this._arrO = this._arrO === undefined || k === 1 ? want : this._arrO + (want - this._arrO) * k;
+			this._arrF = this._arrF === undefined || k === 1 ? fade : this._arrF + (fade - this._arrF) * k;
+			this.arrowMat.opacity = 0.55 * this._arrF;
+			this.arrow.visible = this._arrF > 0.02;
+			this.arrow.position.set(ball.p.x + cx * this._arrO, R, ball.p.z + cz * this._arrO);
 			this.arrow.rotation.set(0, -ang, 0);
 			this.arrowMat.color.setHex(ball.kind === 'black' ? 0x555555 : COLOURS[ball.kind].color);
 		}
