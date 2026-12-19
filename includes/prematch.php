@@ -45,6 +45,7 @@ function mysn_pre_start( $m ) {
 			'win'   => -1,
 			'rudo'  => array( 1, 1 ),
 			'clock' => array( 1, 1 ), // 0.71.0 hra na čas: chce ju hráč 1, hráč 2
+			'rlang' => array( mysn_pre_ulang( (int) $m['p1'] ), mysn_pre_ulang( (int) $m['p2'] ) ), // 0.72.0 jazyk Ruda
 			'done'  => 0,
 			'brk'   => -1,
 		)
@@ -57,10 +58,48 @@ function mysn_pre_active( $m ) {
 	return $p && empty( $p['done'] );
 }
 
-/** Rudo v zápase: len keď ho chcú obaja hráči. */
+/** 0.72.0: predvolený jazyk Ruda hráča: slovenčina pri slovenskej hre (alebo krajine SK/CZ), inak angličtina. */
+function mysn_pre_ulang( $uid ) {
+	$l = function_exists( 'mysn_user_lang' ) ? mysn_user_lang( $uid ) : '';
+	if ( $l ) {
+		return 'sk' === $l ? 'sk' : 'en';
+	}
+	$p = function_exists( 'mysn_player' ) ? mysn_player( $uid ) : null;
+	$c = $p && ! empty( $p['country'] ) ? strtoupper( (string) $p['country'] ) : '';
+	return ! $c || in_array( $c, array( 'SK', 'CZ' ), true ) ? 'sk' : 'en';
+}
+
+/** 0.72.0: možnosti zápasu uzamknuté po žrebe (matches.opts). */
+function mysn_pre_opts( $m ) {
+	$o = ! empty( $m['opts'] ) ? json_decode( (string) $m['opts'], true ) : null;
+	return is_array( $o ) ? $o : array();
+}
+
+/**
+ * Rudo v zápase (0.72.0): true = obaja hráči ho chcú (hovorí všetkým, aj divákom, ktorí ho majú vypnutého),
+ * false = obaja ho vypli (mlčí všetkým), null = nezhodli sa (každý podľa svojho nastavenia).
+ */
 function mysn_pre_rudo( $m ) {
+	$o = mysn_pre_opts( $m );
+	if ( isset( $o['rudo'] ) ) {
+		return 1 === (int) $o['rudo'] ? true : ( 0 === (int) $o['rudo'] ? false : null );
+	}
 	$p = mysn_pre_get( $m['id'] );
-	return ! $p || ( ! empty( $p['rudo'][0] ) && ! empty( $p['rudo'][1] ) );
+	if ( ! $p || ! isset( $p['rudo'] ) ) {
+		return null;
+	}
+	$a = ! empty( $p['rudo'][0] );
+	return $a === ! empty( $p['rudo'][1] ) ? $a : null;
+}
+
+/** 0.72.0: jazyk Ruda, na ktorom sa hráči zhodli ('sk', 'en'), inak '' (podľa krajiny zápasu). */
+function mysn_pre_rlang( $m ) {
+	$o = mysn_pre_opts( $m );
+	if ( isset( $o['rlang'] ) ) {
+		return (string) $o['rlang'];
+	}
+	$p = mysn_pre_get( $m['id'] );
+	return $p && ! empty( $p['rlang'][0] ) && $p['rlang'][0] === ( $p['rlang'][1] ?? '' ) ? (string) $p['rlang'][0] : '';
 }
 
 /** 0.71.0: hrá sa ligový zápas na čas? Rozhodnuté (opts.lclock), inak podľa žrebu; čas platí, ak ho nevypnú obaja. */
@@ -116,6 +155,9 @@ function mysn_pre_finish( $m, &$p, $brk ) {
 	if ( ! empty( $m['league'] ) ) {
 		$o['lclock'] = ( ! isset( $p['clock'] ) || ! empty( $p['clock'][0] ) || ! empty( $p['clock'][1] ) ) ? 1 : 0; // 0.71.0 voľba sa uzamkne
 	}
+	// 0.72.0: Rudo a jazyk Ruda sa uzamknú (zhoda hráčov, inak -1 / '')
+	$o['rudo']  = isset( $p['rudo'] ) ? ( ! empty( $p['rudo'][0] ) === ! empty( $p['rudo'][1] ) ? ( empty( $p['rudo'][0] ) ? 0 : 1 ) : -1 ) : -1;
+	$o['rlang'] = ! empty( $p['rlang'][0] ) && $p['rlang'][0] === ( $p['rlang'][1] ?? '' ) ? (string) $p['rlang'][0] : '';
 	mysn_update_match(
 		$m['id'],
 		array(
@@ -165,12 +207,13 @@ function mysn_pre_out( $m, $me ) {
 		'done'  => (int) $p['done'],
 		'brk'   => (int) $p['brk'],
 		'rudo'  => array( (int) $p['rudo'][0], (int) $p['rudo'][1] ),
+		'rlang' => isset( $p['rlang'] ) ? array( (string) $p['rlang'][0], (string) $p['rlang'][1] ) : array( 'sk', 'sk' ),
 		'clock' => isset( $p['clock'] ) ? array( (int) $p['clock'][0], (int) $p['clock'][1] ) : array( 1, 1 ),
 		'left'  => max( 0, $lim - ( time() - (int) $p['t'] ) ),
 	);
 }
 
-/** POST /prematch: id, rps (r, p, s), rudo (0/1), clock (0/1, liga), pick (break, pass). */
+/** POST /prematch: id, rps (r, p, s), rudo (0/1), rlang (sk, en), clock (0/1, liga), pick (break, pass). */
 function mysn_rest_prematch( $req ) {
 	$r = mysn_my_match( $req );
 	if ( is_wp_error( $r ) ) {
@@ -183,6 +226,13 @@ function mysn_rest_prematch( $req ) {
 	}
 	if ( null !== $req->get_param( 'rudo' ) ) {
 		$p['rudo'][ $me ] = $req->get_param( 'rudo' ) ? 1 : 0;
+	}
+	$rl = (string) $req->get_param( 'rlang' );
+	if ( in_array( $rl, array( 'sk', 'en' ), true ) ) {
+		if ( ! isset( $p['rlang'] ) ) {
+			$p['rlang'] = array( mysn_pre_ulang( (int) $m['p1'] ), mysn_pre_ulang( (int) $m['p2'] ) );
+		}
+		$p['rlang'][ $me ] = $rl; // 0.72.0 jazyk Ruda
 	}
 	if ( null !== $req->get_param( 'clock' ) && ! empty( $m['league'] ) ) {
 		if ( ! isset( $p['clock'] ) ) {

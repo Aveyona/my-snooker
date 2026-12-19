@@ -238,7 +238,8 @@ function mysn_match_out( $m, $uid ) {
 		'winner'  => (int) $m['winner'],
 		'result'  => $m['result'],
 		'pre'     => function_exists( 'mysn_pre_out' ) ? mysn_pre_out( $m, $me ) : null, // 0.44.0: žreb pred zápasom
-		'rudo'    => function_exists( 'mysn_pre_rudo' ) ? mysn_pre_rudo( $m ) : true, // Rudo v zápase (chcú ho obaja)
+		'rudo'    => function_exists( 'mysn_pre_rudo' ) ? mysn_pre_rudo( $m ) : null, // 0.72.0: true/false = zhoda hráčov (platí aj pre divákov), null = podľa nastavenia
+		'rlang'   => function_exists( 'mysn_pre_rudo' ) ? mysn_pre_rlang( $m ) : '', // 0.72.0 jazyk Ruda, na ktorom sa zhodli hráči
 		'research' => function_exists( 'mysn_ac_research' ) && mysn_ac_research( $m['id'] ) ? 1 : 0, // admin testuje pomocníka (AI): upozornenie pre súpera a divákov
 		'updated' => (int) $m['updated'],
 		'league'  => (int) ( $m['league'] ?? 0 ),

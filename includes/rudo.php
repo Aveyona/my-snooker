@@ -190,6 +190,10 @@ function mysn_rudo_match_lang( $m ) {
 	if ( ! is_array( $m ) ) {
 		return 'sk';
 	}
+	$rl = function_exists( 'mysn_pre_rlang' ) ? mysn_pre_rlang( $m ) : '';
+	if ( $rl ) {
+		return $rl; // 0.72.0: hráči sa zhodli na jazyku Ruda – platí pre hráčov aj divákov
+	}
 	foreach ( array( 'p1', 'p2' ) as $k ) {
 		$p = ! empty( $m[ $k ] ) && function_exists( 'mysn_player' ) ? mysn_player( (int) $m[ $k ] ) : null;
 		$c = $p && ! empty( $p['country'] ) ? strtoupper( (string) $p['country'] ) : '';
@@ -207,7 +211,10 @@ function mysn_rest_rudo_live( $req ) {
 	if ( ! isset( mysn_rudo_events()[ $ev ] ) || ! $mid || ! mysn_get_match( $mid ) ) {
 		return new WP_Error( 'mysn', 'Neznáma udalosť.', array( 'status' => 400 ) );
 	}
-	$en = 'en' === mysn_rudo_match_lang( mysn_get_match( $mid ) ); // 0.66.4: podľa krajiny zápasu, nie jazyka poslucháča
+	// 0.72.0: zhoda hráčov, inak jazyk, ktorý si poslucháč vybral v Nastaveniach (lp), inak krajina zápasu
+	$mm = mysn_get_match( $mid );
+	$rq = (string) $req->get_param( 'lang' );
+	$en = 'en' === ( ( ! mysn_pre_rlang( $mm ) && $req->get_param( 'lp' ) && in_array( $rq, array( 'sk', 'en' ), true ) ) ? $rq : mysn_rudo_match_lang( $mm ) );
 	if ( ! function_exists( 'ai_writer_call_ai_chat' ) || ! function_exists( 'mysn_rv_tts_mp3' ) ) {
 		return new WP_Error( 'mysn', 'Živý komentár nie je dostupný.', array( 'status' => 404 ) );
 	}

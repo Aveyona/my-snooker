@@ -794,6 +794,18 @@ export class UI {
 			<label>${_t('Miestnosť (ambient, dvere)')} <input type="range" min="0" max="1.5" step="0.05" data-k="volRoom"></label>
 			<label>${_t('Diváci')} <input type="range" min="0" max="1.5" step="0.05" data-k="volCrowd"></label>
 			<label>${_t('Komentátor Rudo')} <input type="range" min="0" max="2" step="0.05" data-k="volRudo"></label>
+			<label>${_t('Komentátor Rudo v lige')}
+				<select data-k="rudoOn">
+					<option value="on">${_t('Zapnutý')}</option>
+					<option value="off">${_t('Vypnutý')}</option>
+				</select></label>
+			<label>${_t('Jazyk Ruda')}
+				<select data-k="rudoLangPref">
+					<option value="auto">${_t('Podľa krajiny zápasu')}</option>
+					<option value="sk">Slovenčina</option>
+					<option value="en">English</option>
+				</select></label>
+			<p class="mysn-note">${_t('Keď sa hráči pred zápasom zhodnú (Rudo áno alebo nie, jazyk), platí ich voľba pre všetkých divákov.')}</p>
 			<label>${_t('Priestorový zvuk')}
 				<select data-k="sound3d">
 					<option value="hrtf">${_t('Slúchadlá (3D zvuk)')}</option>
@@ -3039,8 +3051,26 @@ export class UI {
 			body = `<div class="mysn-choice-t"><b>${_t('{n} vyhral žreb', { n: opp })}</b></div>${last}<div class="mysn-pre-wait">${_t('Vyberá, kto rozbíja…')}</div>`;
 		}
 		if (info.league) {
+			// 0.72.0: Rudo áno/nie a jazyk; zhoda hráčov platí pre všetkých (aj pred nastavením divákov)
 			const r = pre.rudo || [1, 1];
-			body += `<label class="mysn-pre-rudo"><input type="checkbox" data-rudo ${r[me] ? 'checked' : ''}> ${_t('Komentátor Rudo')}</label><div class="mysn-choice-n">${r[1 - me] ? _t('Rudo hovorí, len keď ho chcú obaja hráči.') : _t('{n} Ruda vypol, v zápase bude mlčať.', { n: opp })}</div>`;
+			const rl = pre.rlang || ['sk', 'sk'];
+			const LN = { sk: 'Slovenčina', en: 'English' };
+			const onOff = (v) => (v ? `<b class="mysn-pre-y">${_t('zapnutý')}</b>` : `<b class="mysn-pre-n">${_t('vypnutý')}</b>`);
+			const sameOn = !!r[0] === !!r[1];
+			const sameL = rl[0] === rl[1];
+			let res;
+			if (sameOn && !r[0]) {
+				res = `<div class="mysn-pre-res mysn-pre-off">${_t('Rudo bude mlčať všetkým.')}</div>`;
+			} else if (sameOn) {
+				res = `<div class="mysn-pre-res mysn-pre-on">${sameL ? _t('Rudo hovorí všetkým: {l}.', { l: LN[rl[0]] }) : _t('Rudo hovorí všetkým, jazyk podľa nastavenia každého.')}</div>`;
+			} else {
+				res = `<div class="mysn-pre-res mysn-pre-off">${_t('Nezhodli ste sa: Rudo podľa nastavenia každého.')}${sameL ? ' ' + _t('Jazyk: {l}.', { l: LN[rl[0]] }) : ''}</div>`;
+			}
+			body +=
+				`<label class="mysn-pre-rudo"><input type="checkbox" data-rudo ${r[me] ? 'checked' : ''}> 🎙 ${_t('Komentátor Rudo')}</label> ` +
+				`<span class="mysn-pre-lang">${['sk', 'en'].map((k) => `<button type="button" class="${rl[me] === k ? 'mysn-on' : ''}" data-v='${JSON.stringify({ rlang: k })}'>${LN[k]}</button>`).join('')}</span>` +
+				`<div class="mysn-choice-n">${_t('Ty')}: ${onOff(r[me])}, ${LN[rl[me]]} · ${opp}: ${onOff(r[1 - me])}, ${LN[rl[1 - me]]}</div>` +
+				res;
 			// 0.71.0: hra na čas – platí, okrem prípadu, keď ju vypnú obaja; voľbu súpera vidno hneď
 			const c = pre.clock || [1, 1];
 			const sec = info.clock || 45;

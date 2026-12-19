@@ -85,7 +85,7 @@ function lowSideFor(v, user) {
 
 function loadSettings() {
 	const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-	const def = { tableDetail: 'fine', notifySnd: true, lines: false, quality: mobile ? 'low' : 'high', volume: 0.8, volTable: 1, volRoom: 1, volCrowd: 1, volRudo: 1, rackLed: 'warm', chatMode: 'show', tvOn: true, sound3d: 'hrtf', refLang: 'en', respot: true, contact: true, contactPos: 'topright', camSide: 'hand', afterShot: 'follow', oppCam: 'follow', camera: 'cue', cue: 'club' };
+	const def = { tableDetail: 'fine', notifySnd: true, lines: false, quality: mobile ? 'low' : 'high', volume: 0.8, volTable: 1, volRoom: 1, volCrowd: 1, volRudo: 1, rudoOn: 'on', rudoLangPref: 'auto', rackLed: 'warm', chatMode: 'show', tvOn: true, sound3d: 'hrtf', refLang: 'en', respot: true, contact: true, contactPos: 'topright', camSide: 'hand', afterShot: 'follow', oppCam: 'follow', camera: 'cue', cue: 'club' };
 	try {
 		const raw = window.localStorage.getItem(STORE);
 		if (raw) {
@@ -1364,7 +1364,8 @@ export function start(root, config = {}) {
 		}, 350);
 	};
 	let watchScreen = null; // divák: skóre sledovaného ligového zápasu (prichádza od hráča)
-	let watchRudoOff = false; // divák: hráči vypli komentátora Ruda (0.44.0)
+	let watchRudo = null; // 0.72.0 divák: true/false = hráči sa zhodli (platí pred nastavením diváka), null = podľa nastavenia
+	let watchRlang = ''; // 0.72.0 jazyk Ruda, na ktorom sa zhodli hráči
 	let preShown = false; // žreb pred zápasom bol na obrazovke (0.44.0)
 	let watchPeers = []; // divák: id hráčov sledovaného zápasu (pre menovky)
 	let watchFiesta = null; // divák: koniec zápasu prišiel od hráča (čaká na w-end)
@@ -5733,7 +5734,7 @@ export function start(root, config = {}) {
 					preShown = false;
 					const n = m.players.map((p) => p.name);
 					const w = pre.win >= 0 ? n[pre.win] : '';
-					ui.toast((w ? _t('{w} vyhral žreb, rozbíja {b}.', { w, b: n[pre.brk] }) : _t('Rozbíja {b}.', { b: n[pre.brk] })) + (m.league && !m.rudo ? ' ' + _t('Komentátor Rudo je v tomto zápase vypnutý.') : '') + (m.league ? ' ' + (m.soft ? _t('Hrá sa bez časového limitu.') : _t('Hrá sa na čas: {n} s na úder.', { n: clockOf(m.clock) })) : ''));
+					ui.toast((w ? _t('{w} vyhral žreb, rozbíja {b}.', { w, b: n[pre.brk] }) : _t('Rozbíja {b}.', { b: n[pre.brk] })) + (m.league && m.rudo === false ? ' ' + _t('Komentátor Rudo je v tomto zápase vypnutý.') : m.league && m.rudo === true ? ' ' + _t('Komentátor Rudo hovorí ({l}).', { l: m.rlang === 'en' ? 'English' : m.rlang === 'sk' ? 'slovenčina' : _t('jazyk podľa nastavenia') }) : '') + (m.league ? ' ' + (m.soft ? _t('Hrá sa bez časového limitu.') : _t('Hrá sa na čas: {n} s na úder.', { n: clockOf(m.clock) })) : ''));
 					if (m.league && refVoice.on() && m.players[pre.brk]) {
 						refVoice.say('ref-start', 600); // rozhodca ohlási začiatok a hráča, ktorý po žrebe rozbíja
 						refVoice.sayName(m.players[pre.brk].id, 600);
@@ -5801,7 +5802,8 @@ export function start(root, config = {}) {
 				const moving = game.state === 'moving';
 				if (m.k === 'w-state') {
 					sp.info = m.info || sp.info;
-					watchRudoOff = m.rudo === false; // 0.44.0: hráči vypli Ruda
+					watchRudo = m.rudo === true || m.rudo === false ? m.rudo : null; // 0.72.0 zhoda hráčov o Rudovi
+					watchRlang = m.rlang === 'sk' || m.rlang === 'en' ? m.rlang : '';
 					if (m.scr && Array.isArray(m.scr.names)) {
 						if (typeof m.scr.left === 'number') {
 							watchTurnAt = Date.now() - (30 - m.scr.left) * 1000; // časomiera sledovaného ligového zápasu
@@ -6552,7 +6554,41 @@ export function start(root, config = {}) {
 		const GOOD = /^rudo-(live-)?(nice|50|break50|century|frame|match|start|pot|in|hang|won)/;
 		/** Násobok, ako často Rudo hovorí: menej 0,5, normálne 1, viac 1,7. */
 		const rf = () => ({ low: 0.5, high: 1.7 })[CROWD.rudoFreq] || 1;
-		const on = () => CROWD.rudo !== false && venue === 'league' && !!(game.match || game.spectating) && !(game.match && game.match.rudo === false) && !(game.spectating && watchRudoOff); // 0.44.0: Rudo len keď ho chcú obaja hráči
+		/**
+		 * 0.72.0: keď sa hráči pred zápasom zhodli (Rudo áno/nie, jazyk), platí to pre všetkých, aj pred nastavením
+		 * diváka; keď sa nezhodli, každý počuje podľa svojich Nastavení (Komentátor Rudo, Jazyk Ruda).
+		 */
+		const forced = () => {
+			const v = game.match ? game.match.rudo : game.spectating ? watchRudo : null;
+			return v === true || v === false ? v : null;
+		};
+		const agreedLang = () => {
+			const v = game.match ? game.match.rlang : game.spectating ? watchRlang : '';
+			return v === 'sk' || v === 'en' ? v : '';
+		};
+		const langOf = (lg) => agreedLang() || (settings.rudoLangPref === 'sk' || settings.rudoLangPref === 'en' ? settings.rudoLangPref : lg || sound.rudoLang || 'sk');
+		let volFix = false;
+		const on = () => {
+			if (CROWD.rudo === false || venue !== 'league' || !(game.match || game.spectating)) {
+				if (volFix) {
+					volFix = false;
+					sound.setGroupVolume('rudo', +settings.volRudo); // po zápase späť hlasitosť diváka
+				}
+				return false;
+			}
+			const f = forced();
+			const ok = f === true || (f === null && settings.rudoOn !== 'off');
+			// hráči ho chcú obaja: počuť ho aj u diváka so stlmeným Rudom
+			const fix = ok && f === true && !(+settings.volRudo > 0.05);
+			if (fix !== volFix) {
+				volFix = fix;
+				sound.setGroupVolume('rudo', fix ? 1 : +settings.volRudo);
+			}
+			if (ok) {
+				sound.rudoLang = langOf(sound.rudoLang);
+			}
+			return ok;
+		};
 		/** Rudo prehovorí: hlas z jeho miesta a gesto (pri dobrom vstane a tlieska, pri chybe sa chytí za hlavu). */
 		/**
 		 * Rudo prehovorí, keď dohovorí rozhodca; kým hovorí, diváci (potlesk, zvuky divákov) sú stíšení, aby
@@ -6606,7 +6642,10 @@ export function start(root, config = {}) {
 			const fd = new FormData();
 			fd.append('m', mid);
 			fd.append('ev', ev);
-			fd.append('lang', sound.rudoLang || 'sk'); // server aj tak rozhodne podľa krajiny zápasu
+			fd.append('lang', sound.rudoLang || 'sk'); // server rozhodne: zhoda hráčov, inak voľba poslucháča (lp), inak krajina
+			if (!agreedLang() && (settings.rudoLangPref === 'sk' || settings.rudoLangPref === 'en')) {
+				fd.append('lp', '1');
+			}
 			for (const [k, v] of Object.entries(data)) {
 				fd.append(k, v);
 			}
@@ -6635,7 +6674,7 @@ export function start(root, config = {}) {
 				return;
 			}
 			if (r && (r.lg === 'sk' || r.lg === 'en')) {
-				sound.rudoLang = r.lg; // 0.66.4: Rudo hovorí jazykom krajiny, kde sa zápas hrá (rovnako pre všetkých)
+				sound.rudoLang = langOf(r.lg); // 0.72.0: zhoda hráčov, inak voľba v Nastaveniach, inak krajina zápasu
 			}
 			if (r && r.p) {
 				play(r.p, r.t || 1800, false, r.v);
