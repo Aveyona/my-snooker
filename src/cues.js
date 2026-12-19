@@ -137,7 +137,7 @@ export function tipInaccuracy(wear, kind, spec) {
 
 /** Nepresnosť od predĺženia tága (stupne, najväčší náhodný odklon pri strednom údere): dlhšie tágo sa ťažšie vedie rovno. */
 export function extInaccuracy(ext) {
-	return ext > 0.01 ? 0.01 : 0; // 0.70.5: jedno predĺženie 30 cm, čo najmenšia nepresnosť (zobrazenie; úder počíta server)
+	return 0; // 0.72.1: predĺženie bez nepresnosti (zobrazenie; úder počíta server)
 }
 
 /** Výhody a nedostatky tág 1 až 10 (panel na stojane F2). */

@@ -1828,4 +1828,8 @@ export default {
 	'Jazyk: {l}.': 'भाषा: {l}।',
 	'Komentátor Rudo hovorí ({l}).': 'कमेंटेटर रूडो चालू है ({l})।',
 	'jazyk podľa nastavenia': 'भाषा सेटिंग के अनुसार',
+	'Predĺženie {n} cm.': 'एक्सटेंशन {n} सेमी।',
+	'Natiahnutý úder, bez falše': 'खिंचा हुआ शॉट, बिना स्पिन',
+	'Klávesy 1 až 7, Esc alebo F3 zavrie. Predĺženie (30 cm) ostáva nasadené, kým ho nedáš dole (7), a presnosť nezhoršuje. Krížik sa dá použiť aj pri mantineli (položí sa na rám), pavúky nie. Pavúk a trojuholník visia pod stolom (Ctrl a klik).': 'कुंजियाँ 1 से 7, Esc या F3 बंद करता है। एक्सटेंशन (30 सेमी) तब तक लगा रहता है जब तक आप उसे हटाते नहीं (7), और सटीकता कम नहीं करता। क्रॉस रेस्ट कुशन के पास भी इस्तेमाल हो सकता है (फ्रेम पर टिकता है), स्पाइडर नहीं। स्पाइडर और त्रिकोण टेबल के नीचे लटके हैं (Ctrl और क्लिक)।',
+	'Natiahnutý úder: s nádstavcom{ext} je ruka {d} cm od mantinelu (najviac {m} cm). Úder sa dá, ale len stredom bielej (bez falše).': 'खिंचा हुआ शॉट: रेस्ट{ext} के साथ हाथ कुशन से {d} सेमी दूर है (अधिकतम {m} सेमी)। शॉट खेला जा सकता है, पर केवल क्यू बॉल के बीच से (बिना स्पिन)।',
 };

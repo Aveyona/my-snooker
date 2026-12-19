@@ -22,9 +22,9 @@ function tipInaccuracy(wear, kind, tipd) {
 	return d * k * (1 + 2 * (tipd || 0));
 }
 
-/** Nepresnosť od predĺženia tága (stupne). 0.70.5: jedno predĺženie 30 cm s čo najmenšou nepresnosťou. */
-function extInaccuracy(ext) {
-	return ext > 0.01 ? 0.01 : 0;
+/** Nepresnosť od predĺženia tága (stupne). 0.72.1: zrušená (predĺženie je presné). */
+function extInaccuracy() {
+	return 0;
 }
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -79,8 +79,9 @@ export function stroke(m, rnd = Math.random) {
 	if (!miscue && side) {
 		dir -= side * sq;
 	}
-	// nepresnosť opotrebovanej špice, natiahnutia a predĺženia
-	const inacc = (tipInaccuracy(wear, tip.kind, tipd) + stretchDeg) * (0.75 + 0.5 * power);
+	// nepresnosť opotrebovanej špice (0.72.1: natiahnutý úder a predĺženie už nepresnosť nepridávajú,
+	// natiahnutý úder ide len stredom bielej)
+	const inacc = tipInaccuracy(wear, tip.kind, tipd) * (0.75 + 0.5 * power);
 	const extDeg = extInaccuracy(ext) * (0.75 + 0.5 * power);
 	if (inacc > 0) {
 		noise += ((rnd() * 2 - 1) * inacc * Math.PI) / 180;
@@ -99,7 +100,7 @@ export function stroke(m, rnd = Math.random) {
 		top = 0;
 	}
 	if (!miscue && elev >= 30) {
-		noise += ((rnd() * 2 - 1) * ((elev - 30) / 50) * 1.5 * Math.PI) / 180;
+		noise += ((rnd() * 2 - 1) * ((elev - 30) / 50) * 0.75 * Math.PI) / 180; // 0.72.1: polovičný rozptyl (najviac ±0,75°)
 	}
 	// skok: rozhoduje bod na bielej a sila ťahu (fyzika ho pozná podľa top pod JUMP_TOP)
 	let jump = false;

@@ -718,14 +718,14 @@ export class UI {
 		}
 		const t3 = q('.mysn-st-ext');
 		t3.style.display = st.ext ? '' : 'none';
-		t3.textContent = st.ext ? `${_t('Predĺženie')} ${st.ext} cm ±${dec(st.extDeg)}°` : '';
+		t3.textContent = st.ext ? `${_t('Predĺženie')} ${st.ext} cm` : '';
 		const t1 = q('.mysn-st-tip');
 		t1.textContent = `${_t('Špica')} ${Math.round(life * 100)} %`;
 		t1.style.color = lc;
 		const t2 = q('.mysn-st-chalk');
 		t2.textContent = st.shots ? `${_t('Krieda')} ${st.shots}/${st.max}` : 'Bez kriedy';
 		t2.style.color = st.shots ? '#e8eefc' : '#f87171';
-		this.spinBox.title = _t('Špica: {p} % ({n} úderov). Krieda: {c}.', { p: Math.round(life * 100), n: st.strokes || 0, c: st.shots ? _t('{a} z {b} úderov', { a: st.shots, b: st.max }) : _t('treba nakriedovať (F3)') }) + (st.ext ? ' ' + _t('Predĺženie {n} cm: biela náhodne uhne až o {d}° (silnejší úder viac).', { n: st.ext, d: dec(st.extDeg) }) : '');
+		this.spinBox.title = _t('Špica: {p} % ({n} úderov). Krieda: {c}.', { p: Math.round(life * 100), n: st.strokes || 0, c: st.shots ? _t('{a} z {b} úderov', { a: st.shots, b: st.max }) : _t('treba nakriedovať (F3)') }) + (st.ext ? ' ' + _t('Predĺženie {n} cm.', { n: st.ext }) : '');
 	}
 
 	/** Natiahnutý úder (deg > 0): Miesto úderu sa vráti do stredu a zamkne (bez falše), pod guľou nepresnosť. */
@@ -745,7 +745,7 @@ export class UI {
 			this.spinBox.querySelector('.mysn-spin-stat').appendChild(el);
 		}
 		el.style.display = on ? '' : 'none';
-		el.textContent = on ? _t('Natiahnutý úder ±{d}°, bez falše', { d: dec(deg) }) : '';
+		el.textContent = on ? _t('Natiahnutý úder, bez falše') : '';
 	}
 
 	setSpin(side, top) {
@@ -2752,7 +2752,7 @@ export class UI {
 		if (o.reach) {
 			B.appendChild(h('p', 'mysn-note' + (o.reach.ok ? '' : ' mysn-warn'), esc(o.reach.text)));
 		}
-		B.appendChild(h('p', 'mysn-note', _t('Klávesy 1 až 7, Esc alebo F3 zavrie. Predĺženie (30 cm) ostáva nasadené, kým ho nedáš dole (7), a presnosť zhorší len nepatrne (biela uhne najviac o 0,01°). Krížik sa dá použiť aj pri mantineli (položí sa na rám), pavúky nie. Pavúk a trojuholník visia pod stolom (Ctrl a klik).')));
+		B.appendChild(h('p', 'mysn-note', _t('Klávesy 1 až 7, Esc alebo F3 zavrie. Predĺženie (30 cm) ostáva nasadené, kým ho nedáš dole (7), a presnosť nezhoršuje. Krížik sa dá použiť aj pri mantineli (položí sa na rám), pavúky nie. Pavúk a trojuholník visia pod stolom (Ctrl a klik).')));
 	}
 
 	/** Mapa miestností: pôdorys zhora, klik na miestnosť ukáže kartu s tlačidlami. */
