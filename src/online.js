@@ -654,7 +654,7 @@ export class Online {
 		} else if (m.k === 'settle') {
 			this.applyInfo({ ...(this.info || {}), id: this.matchId, status: 'active', seq: m.seq, state: m.state, shot: null, players: g.match.players, me: g.match.me });
 		} else if (m.k === 'fix' && m.m) {
-			this.applyFix({ ...m.m, me: 1 - m.m.me });
+			this.applyFix({ ...m.m, me: 1 - m.m.me }, !!m.force);
 		} else if (m.k === 'info' && m.m) {
 			this.applyInfo({ ...m.m, me: 1 - m.m.me });
 		} else if (m.k === 'cam') {
@@ -1072,7 +1072,12 @@ export class Online {
 						this.hooks.status();
 						await new Promise((r) => setTimeout(r, 2000)); // výpadok: skúsiť znova
 					} else {
-						this.queue.shift(); // server úder odmietol: stav sa zosúladí pri ďalšom čítaní
+						this.queue.shift(); // server úder odmietol
+						// 0.72.2: hra nesmie pokračovať mimo servera – hneď sa zosúladí so stavom servera
+						if (it.type === 'shot' || it.type === 'settle' || it.type === 'choice') {
+							this.queue = [];
+							this.resyncServer(e.message);
+						}
 					}
 				}
 			}
@@ -1124,7 +1129,7 @@ export class Online {
 		if (this._fixLater && g.state !== 'moving') {
 			const f = this._fixLater;
 			this._fixLater = null;
-			this.applyFix(f);
+			this.applyFix(f, !!f._force);
 		}
 	}
 
@@ -1145,6 +1150,38 @@ export class Online {
 		}
 	}
 
+	/**
+	 * 0.72.2: server odmietol môj úder alebo výsledok – stôl, poradie a ťah sa prevezmú zo servera (aj súperovi),
+	 * aby partia nepokračovala len v prehliadačoch a koniec zápasu sa zapísal.
+	 */
+	async resyncServer(why) {
+		if (!this.matchId || this._resyncing) {
+			return;
+		}
+		this._resyncing = true;
+		try {
+			const g = this.game;
+			const m = await this.net.call('match/' + this.matchId + '?t=' + Date.now(), null, 'GET');
+			if (g.match && m && m.id === this.matchId && m.state && m.status === 'active') {
+				if (g.state === 'moving' && g.physics && g.physics.skipToEnd) {
+					g.physics.skipToEnd();
+				}
+				g.applyState(m.state, m.seq);
+				this.syncTurn(m);
+				this.rtcSendOpp({ k: 'fix', m, force: 1 });
+				this.wsend(this.matchWState());
+				if (this.hooks.toast) {
+					this.hooks.toast(_t('Server úder neprijal ({why}), stôl je znova podľa servera.', { why: why || '?' }));
+				}
+			}
+			this.applyInfo(m);
+		} catch (e) {
+			/* skúsi sa pri ďalšom čítaní */
+		} finally {
+			this._resyncing = false;
+		}
+	}
+
 	/** Jedno načítanie uloženej partie zo servera (po obnovení spojenia alebo keď server partiu ukončil). */
 	async poll() {
 		this._polling = true;
@@ -1162,13 +1199,13 @@ export class Online {
 	}
 
 	/** Oprava výsledku úderu serverom: stav servera prepíše aj rovnaký ťah (seq), aby sa stoly zhodovali. */
-	applyFix(m) {
+	applyFix(m, force = false) {
 		const g = this.game;
-		if (!g.match || m.id !== this.matchId || !m.state || m.seq < g.match.seq) {
+		if (!g.match || m.id !== this.matchId || !m.state || (m.seq < g.match.seq && !force)) {
 			return;
 		}
 		if (g.state === 'moving') {
-			this._fixLater = m; // dobehne úder, potom
+			this._fixLater = force ? { ...m, _force: 1 } : m; // dobehne úder, potom
 			return;
 		}
 		g.applyState(m.state, m.seq);
@@ -1215,7 +1252,8 @@ export class Online {
 		// 0.44.0: žreb pred zápasom a Rudo pre celý zápas
 		const preKey = JSON.stringify(m.pre || null);
 		g.match.pre = m.pre || null;
-		g.match.rudo = m.rudo !== false;
+		g.match.rudo = m.rudo === true || m.rudo === false ? m.rudo : null; // 0.72.2: null = hráči sa nezhodli
+		g.match.rlang = m.rlang === 'sk' || m.rlang === 'en' ? m.rlang : '';
 		if (preKey !== this._preKey) {
 			this._preKey = preKey;
 			if (this.hooks.pre) {

@@ -1850,4 +1850,5 @@ export default {
 	'Natiahnutý úder, bez falše': 'Stretched shot, no spin',
 	'Klávesy 1 až 7, Esc alebo F3 zavrie. Predĺženie (30 cm) ostáva nasadené, kým ho nedáš dole (7), a presnosť nezhoršuje. Krížik sa dá použiť aj pri mantineli (položí sa na rám), pavúky nie. Pavúk a trojuholník visia pod stolom (Ctrl a klik).': 'Keys 1 to 7, Esc or F3 closes. The extension (30 cm) stays on until you remove it (7) and does not reduce accuracy. The cross rest can be used at the cushion (it rests on the frame), spiders cannot. The spider and the triangle hang under the table (Ctrl and click).',
 	'Natiahnutý úder: s nádstavcom{ext} je ruka {d} cm od mantinelu (najviac {m} cm). Úder sa dá, ale len stredom bielej (bez falše).': 'Stretched shot: with the rest{ext} your hand is {d} cm from the cushion (at most {m} cm). You can play it, but only through the centre of the cue ball (no spin).',
+	'Server úder neprijal ({why}), stôl je znova podľa servera.': 'The server did not accept the shot ({why}); the table now follows the server again.',
 };

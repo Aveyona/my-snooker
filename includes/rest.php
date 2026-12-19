@@ -489,6 +489,14 @@ function mysn_rest_match( $req ) {
 	return mysn_match_out( $m, get_current_user_id() );
 }
 
+/** 0.72.2: záznam odmietnutých úderov (posledných 50) na diagnostiku – option mysn_shot_rejects. */
+function mysn_shot_reject_log( $m, $me, $why ) {
+	$l   = get_option( 'mysn_shot_rejects', array() );
+	$l   = is_array( $l ) ? $l : array();
+	$l[] = array( 't' => time(), 'mid' => (int) $m['id'], 'me' => (int) $me, 'why' => (string) $why );
+	update_option( 'mysn_shot_rejects', array_slice( $l, -50 ), false );
+}
+
 function mysn_rest_shot( $req ) {
 	$r = mysn_my_match( $req );
 	if ( is_wp_error( $r ) ) {
@@ -502,11 +510,14 @@ function mysn_rest_shot( $req ) {
 		return mysn_err( 'Najprv sa dokončí žreb, kto rozbíja.', 409 );
 	}
 	if ( (int) $m['turn'] !== $me ) {
+		mysn_shot_reject_log( $m, $me, 'nie je na rade' );
 		return mysn_err( 'Nie si na rade.' );
 	}
 	$seq  = (int) $req->get_param( 'seq' );
-	$shot = mysn_json_param( $req, 'shot', 4000 );
+	// 0.72.2: limit 4000 znakov odmietal úder s dlhším surovým záznamom ťahu (rýchla myš) – partia sa rozišla so serverom
+	$shot = mysn_json_param( $req, 'shot', 40000 );
 	if ( ! $shot ) {
+		mysn_shot_reject_log( $m, $me, 'chýba úder (' . strlen( (string) wp_json_encode( $req->get_param( 'shot' ) ) ) . ' znakov)' );
 		return mysn_err( 'Chýba úder.' );
 	}
 	$pending = $m['shot'] ? json_decode( $m['shot'], true ) : null;
@@ -515,6 +526,7 @@ function mysn_rest_shot( $req ) {
 		return array( 'ok' => (int) ( $pending['seq'] ?? 0 ) === $seq );
 	}
 	if ( $seq !== (int) $m['seq'] + 1 ) {
+		mysn_shot_reject_log( $m, $me, 'poradie ' . $seq . ' (server ' . (int) $m['seq'] . ')' );
 		return mysn_err( 'Nesprávne poradie úderu.', 409 );
 	}
 	$data        = json_decode( $shot, true );
