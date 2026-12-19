@@ -366,7 +366,9 @@ function ballFriction(a, b, ux, uz, J, da, db) {
 		return;
 	}
 	const mu = 0.00995 + 0.108 * Math.exp(-1.088 * g);
-	const jt = Math.min(mu * J, g / 7);
+	// 0.72.3: pri pomalom náraze o štvrtinu menšie hodenie (pri strednom a silnom údere bez zmeny)
+	const slow = 0.75 + 0.25 * Math.max(0, Math.min(1, (J - 0.4) / 1.2));
+	const jt = Math.min(mu * J, g / 7) * slow;
 	const ex = gx / g;
 	const ey = gy / g;
 	const ez = gz / g;

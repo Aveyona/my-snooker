@@ -35,6 +35,7 @@ function mysn_tutv_default() {
 /** md5 (10 znakov) pôvodných kratších textov scén z 0.54.0: uložený tutoriál s pôvodným textom dostane dlhší text. */
 function mysn_tutv_old_md5() {
 	return array(
+		'l12|s5' => 'f979679ca1', // 0.72.3 predĺženie bez nepresnosti
 		'l1|s1' => 'ed1d42dd23',
 		'l1|s3' => '36ca90be0a',
 		'l1|s5' => '834b7c5f78',
@@ -59,7 +60,7 @@ function mysn_tutv_old_md5() {
 		'l7|s4' => 'dd47956df1',
 		'l8|s4' => 'eb81aadb0b',
 		'l8|s5' => 'd6ac433c95',
-		'l8|s6' => '9cb9b6f1a1',
+		'l8|s6' => array( '9cb9b6f1a1', '83124f048a' ), // 0.72.3 hodenie gule
 		'l11|s4' => '50094c6c30',
 		'l11|s6' => 'c4eb64fa13',
 		'l11|s8' => '40fbf18a15',
