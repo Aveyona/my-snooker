@@ -16,8 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const MYSN_PRE_PICK = 40; // s na výber kameň, papier, nožnice
-const MYSN_PRE_WIN  = 20; // s na rozhodnutie víťaza žrebu
+const MYSN_PRE_PICK = 15; // s na výber kameň, papier, nožnice (0.80.2: predtým 40)
+const MYSN_PRE_WIN  = 10; // s na rozhodnutie víťaza žrebu (0.80.2: predtým 20)
 const MYSN_CLOCK_SOFT = 180; // 0.71.0: ligový zápas bez času – poistka proti zdržiavaniu (s na úder)
 
 function mysn_pre_get( $id ) {

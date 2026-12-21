@@ -1262,7 +1262,7 @@ export class Online {
 		}
 		clearTimeout(this._preT);
 		if (m.pre && !m.pre.done && m.status === 'active') {
-			this._preT = setTimeout(() => this.matchId === m.id && this.poll(), 1500); // kým beží žreb, stav sa obnovuje
+			this._preT = setTimeout(() => this.matchId === m.id && this.poll(), 800); // kým beží žreb, stav sa obnovuje
 		}
 		this.syncTurn(m);
 		if (m.status === 'finished' && !(m.seq > g.match.seq)) {
