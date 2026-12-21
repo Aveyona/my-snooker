@@ -137,10 +137,14 @@ export function start(root, config = {}) {
 	// pomocné čiary mierenia sú vypnuté pre všetkých, prepínač nebude (16. 11. 2026); staré nastavenia sa ignorujú
 	delete settings.guide;
 	settings.lines = false;
-	const high = settings.quality === 'high';
+	// 0.78.0: kvalita grafiky vysoká / stredná / nízka (nízka: bez tieňov, menej postáv a zvierat v miestnostiach)
+	if (!['high', 'medium', 'low'].includes(settings.quality)) {
+		settings.quality = 'high';
+	}
+	const high = settings.quality !== 'low';
 
-	const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 2 : 1.25));
+	const renderer = new THREE.WebGLRenderer({ antialias: settings.quality !== 'low', powerPreference: 'high-performance' });
+	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, { high: 2, medium: 1.5, low: 1 }[settings.quality]));
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
 	renderer.toneMappingExposure = 1.05;
@@ -617,7 +621,7 @@ export function start(root, config = {}) {
 	const alley = buildAlley(scene, settings.quality); // 0.45.0 Ulička
 	alley.setPeople(settings.alleyPeople !== false);
 	alley.setSound((slot, p) => sound.fx(slot, { pos: { x: p.x, y: p.y + 1, z: p.z } })); // 0.74.0 zvieratá v uličke (len nahraté zvuky)
-	office.root.add(new THREE.AmbientLight(0xffe6c8, settings.quality === 'high' ? 0.22 : 0.4)); // herňa je v kancelárii skrytá (aj jej svetlo)
+	office.root.add(new THREE.AmbientLight(0xffe6c8, high ? 0.22 : 0.4)); // herňa je v kancelárii skrytá (aj jej svetlo)
 	/*
 	 * Všetky miestnosti sú v jednej scéne vedľa seba (herňa, kancelária za ňou, štadión). Kreslí sa len tá,
 	 * v ktorej som: ostatné sú skryté (nekreslia sa a ich svetlá sa nepočítajú). Admin v prehliadke vidí všetko.
@@ -4434,6 +4438,9 @@ export function start(root, config = {}) {
 			}
 			if (k === 'tableDetail') {
 				table.setDetail(v !== 'simple');
+			}
+			if (k === 'quality') {
+				ui.toast(_t('Kvalita grafiky sa zmení po obnovení stránky (F5).'));
 			}
 			if (k === 'camSide') {
 				rig.lowSide = lowSideFor(v, config.user);

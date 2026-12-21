@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.78.0', '21. 12. 2026', 'Nastavenia → Kvalita obrazu: vysoká, stredná a nízka. Vysoká: tiene zo všetkých lámp, všetky postavy a zvieratá. Stredná: tieň len od strednej lampy (menšie rozlíšenie), v Uličke menej ľudí, chodcov, dopravy a vrán. Nízka: bez tieňov a vyhladzovania hrán, v Uličke len ľudia pri stole a najbližších stánkoch, dvaja chodci, bez dopravy a spiaceho psa, dve vrany; na štadióne traja diváci-kulisy namiesto piatich. Zmena platí po obnovení stránky.' ),
 		array( '0.77.2', '21. 12. 2026', 'Sila úderu nezávisí od FPS: pri rýchlom ťahu a nízkom FPS sa poloha tága pri dotyku bielej orezávala, takže sa stratila časť pohybu a úder vyšiel slabší (pri 20 – 30 FPS aj o polovicu). Ťah myšou sa navyše číta zo surových udalostí myši (pointerrawupdate), ktoré chodia hneď, nie raz za snímok, takže sila sa dá dávkovať rovnako pri každom FPS.' ),
 		array( '0.77.1', '21. 12. 2026', 'Ulička: menej káblov a žiaroviek – pred veľkým displejom je voľný výhľad od stola (káble, šnúry žiaroviek a siete v ceste odstránené alebo vyššie). Displej ukazuje 5 najlepších z hry Prekážky; kým nikto nehral, výzva „Buď prvý na tabuli!“.' ),
 		array( '0.77.0', '21. 12. 2026', 'Ulička: veľký LED displej na konci uličky s najlepšími hráčmi rebríčka (preblikávajú jeden po druhom, vpravo top 10) a tri obrazovky nad vchodmi – reklama hedlajner.sk, reklama mysnooker.in a zápasy svetového snookeru zo snooker.org.' ),

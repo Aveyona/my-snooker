@@ -191,7 +191,7 @@ function carpet(g, rnd, W, H, ppm) {
  * Vráti farebnú textúru (bez opakovania).
  */
 export function floorTexture(kind, w, h, quality = 'high') {
-	const ppm = quality === 'high' ? 300 : 150; // bodov na meter
+	const ppm = quality !== 'low' ? 300 : 150; // bodov na meter
 	const W = Math.round(w * ppm);
 	const H = Math.round(h * ppm);
 	const c = document.createElement('canvas');

@@ -40,7 +40,7 @@ function logo(g, cx, cy, size, color, rot = 0) {
  * Textúra plochy w x h metrov. Vráti { map, emissive } (emissive len pri LED, inak null).
  */
 export function stadiumFloorTexture(kind, w, h, quality = 'high') {
-	const ppm = quality === 'high' ? 200 : 100;
+	const ppm = quality !== 'low' ? 200 : 100;
 	const W = Math.round(w * ppm);
 	const H = Math.round(h * ppm);
 	const mk = () => {

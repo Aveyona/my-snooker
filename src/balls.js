@@ -57,7 +57,7 @@ export class BallViews {
 	constructor(scene, balls, quality, env = null) {
 		this.scene = scene;
 		this.items = [];
-		const seg = quality === 'high' ? 64 : 32;
+		const seg = quality !== 'low' ? 64 : 32;
 		const geo = new THREE.SphereGeometry(R, seg, Math.round(seg * 0.75));
 		const mats = {};
 		const blobGeo = new THREE.PlaneGeometry(R * 2.6, R * 2.6);

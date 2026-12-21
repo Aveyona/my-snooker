@@ -1417,9 +1417,10 @@ export function buildRoom(scene, quality) {
 		spot.target.position.set(x, 0, 0);
 		// 0.25.5: pri vysokej kvalite vrhajú tieň všetky tri lampy (krajné s menšou presnosťou), svetlo krajných
 		// tak neprechádza cez stôl; pri nižšej kvalite podlahu pod stolom zatieni mäkký tieň (buildTable)
-		spot.castShadow = quality === 'high';
+		// 0.78.0: stredná kvalita – tieň len od strednej lampy a v menšom rozlíšení
+		spot.castShadow = quality === 'high' || (quality === 'medium' && x === 0);
 		if (spot.castShadow) {
-			const sz = x === 0 ? 2048 : 1024;
+			const sz = quality === 'medium' ? 1024 : x === 0 ? 2048 : 1024;
 			spot.shadow.mapSize.set(sz, sz);
 			spot.shadow.bias = -0.0004;
 			spot.shadow.radius = 3;

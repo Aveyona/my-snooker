@@ -1861,4 +1861,8 @@ export default {
 	'Prekážky v Uličke · 21 kôl na čas': 'गली में बाधाएँ · समय के साथ 21 राउंड',
 	'Zatiaľ nikto nehral': 'अभी तक किसी ने नहीं खेला',
 	'Buď prvý na tabuli!': 'बोर्ड पर पहले बनें!',
+	'Vysoká (tiene, všetky postavy a zvieratá)': 'उच्च (परछाइयाँ, सभी लोग और जानवर)',
+	'Stredná (tiene, menej postáv)': 'मध्यम (परछाइयाँ, कम लोग)',
+	'Nízka (bez tieňov, najmenej postáv – slabšie zariadenia)': 'निम्न (बिना परछाइयों के, सबसे कम लोग – कमज़ोर डिवाइस)',
+	'Kvalita grafiky sa zmení po obnovení stránky (F5).': 'ग्राफ़िक्स गुणवत्ता पेज रीलोड (F5) के बाद बदलेगी।',
 };

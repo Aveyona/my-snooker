@@ -385,7 +385,11 @@ export function buildAnimals(root, FY, cfg) {
 	}
 	root.add(sleeper.f);
 	Object.assign(sleeper, { r: 0.35, t: 0 });
-	list.push(sleeper);
+	if ((cfg.lvl ?? 2) === 0) {
+		sleeper.f.visible = false; // 0.78.0: nízka kvalita bez spiaceho psa
+	} else {
+		list.push(sleeper);
+	}
 	// vrany na streche čajovne
 	// vrany na drôtoch: miesto = bod na drôte, natočené naprieč drôtom (ako vtáky na elektrike)
 	const perches = cfg.crows;
@@ -409,7 +413,7 @@ export function buildAnimals(root, FY, cfg) {
 	};
 	// dve vrany vedľa seba na jednom drôte, ďalšie na iných
 	const crows = perches.length
-		? [0, 1, 2, 3, 4].map((k) => {
+		? [0, 1, 2, 3, 4].slice(0, [2, 3, 5][cfg.lvl ?? 2]).map((k) => {
 				const c = { ...buildCrow(), hop: 0, peck: 0, t: 1 + k * 1.7, fly: null, perch: -1 };
 				root.add(c.f);
 				return c;
@@ -419,9 +423,15 @@ export function buildAnimals(root, FY, cfg) {
 		sit(crows[0], pickPerch());
 		const w0 = perches[crows[0].perch].w;
 		sit(crows[1], pickPerch((p) => p.w === w0));
-		sit(crows[2], pickPerch((p) => p.w !== w0));
-		sit(crows[3], pickPerch((p) => p.w !== w0));
-		sit(crows[4], pickPerch((p) => p.w === perches[crows[3].perch].w));
+		if (crows[2]) {
+			sit(crows[2], pickPerch((p) => p.w !== w0));
+		}
+		if (crows[3]) {
+			sit(crows[3], pickPerch((p) => p.w !== w0));
+		}
+		if (crows[4]) {
+			sit(crows[4], pickPerch((p) => p.w === perches[crows[3].perch].w));
+		}
 	}
 
 	// realistické modely (načítajú sa na pozadí; dovtedy jednoduché zvieratá)

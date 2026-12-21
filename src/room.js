@@ -288,7 +288,7 @@ function labelTexture(text, sub) {
  * Strop je vo vrstve 2 (pohľad zhora ho nekreslí).
  */
 export function buildRoomShell(scene, quality, opts = {}) {
-	const high = quality === 'high';
+	const high = quality !== 'low';
 	const { x: RX, z: RZ, floor: FY, ceil: CY } = ROOM;
 	const H = CY - FY;
 	const panelTex = panelTexture();

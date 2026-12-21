@@ -1260,7 +1260,7 @@ function buildStars(root) {
  */
 const IN_SKINS = [0x8d5b3e, 0xa8714f, 0x96644a, 0x7a4a2e, 0xb07a52];
 const IN_CLOTH = [0xf2efe6, 0xd9c7a0, 0x8b2c2c, 0x2f5d8a, 0xc9a227, 0x6b8e4e, 0xa0522d, 0x5c4b8a, 0xd2691e, 0x4a4a4a];
-function buildPeople(root) {
+function buildPeople(root, lvl = 2) {
 	const toTable = (x, z) => Math.atan2(-x, -z); // tvárou k stolu
 	const P = [
 		// pri čajovni: dvaja na lavičke, predavač za pultom
@@ -1292,6 +1292,10 @@ function buildPeople(root) {
 	// indické postavy (0.46.0): muži ind1, 3, 5, 7, 9, ženy ind2, 4, 6, 8, 10, striedajú sa
 	const nx = { m: 0, f: 0 };
 	P.forEach(([x, z, rot, sit, y, sex], i) => {
+		// 0.78.0: stredná kvalita bez ľudí na koncoch uličky, nízka len ľudia pri stole a najbližších stánkoch
+		if ((lvl === 1 && Math.abs(x) > 14) || (lvl === 0 && Math.abs(x) > 7.5)) {
+			return;
+		}
 		const fan = buildFan({ skin: IN_SKINS[i % IN_SKINS.length], shirt: IN_CLOTH[(i * 3) % IN_CLOTH.length], hair: 0x111111 }, !sit, i * 0.83);
 		const k = nx[sex]++ % 5;
 		fan.real = realFan(fan, 'ind' + (sex === 'f' ? 2 + k * 2 : 1 + k * 2));
@@ -1309,7 +1313,7 @@ function buildPeople(root) {
  * (null = smer chôdze), nakupuje].
  */
 const WALK_V = 1.05; // m/s
-function buildWalkers(root) {
+function buildWalkers(root, lvl = 2) {
 	const S = -AZ + 1.45; // pred stánkami na strane −z
 	const N = AZ - 1.5; // pred stánkami na strane +z
 	const routes = [
@@ -1326,7 +1330,7 @@ function buildWalkers(root) {
 		{ model: 'ind5', path: [[19.4, -16, 2, null], [19.4, 16, 2, null]] },
 		{ model: 'ind10', path: [[-19.5, 14, 1, null], [-18.5, 1.5, 0, null], [-3, -2.3, 0, null], [3, -2.3, 0, null], [19.5, -1, 0, null], [19.5, -14, 2, null], [19.5, -1, 0, null], [3, 2.25, 0, null], [-3, 2.25, 0, null], [-18.5, 1.5, 0, null]] },
 	];
-	return routes.map((r, i) => {
+	return routes.slice(0, [2, 4, 6][lvl]).map((r, i) => {
 		const rig = buildReferee();
 		const [x, z] = r.path[0];
 		rig.position.set(x, FY, z);
@@ -1565,14 +1569,15 @@ function buildBike(col, shirt) {
 	}
 	return { g, wheels, r: 0.3 };
 }
-function buildTraffic(root) {
+function buildTraffic(root, lvl = 2) {
 	const X = AX + CW / 2;
-	const vs = [
+	const all = [
 		{ v: buildRickshaw(0x2e7d32), lane: X + 1.2, dir: -1, speed: 4.2, wait: 0 },
 		{ v: buildRickshaw(0x1b5e20), lane: X - 1.2, dir: 1, speed: 3.6, wait: 6 },
 		{ v: buildBike(0xb71c1c, 0x1565c0), lane: X - 0.9, dir: 1, speed: 6.5, wait: 2.5 },
 		{ v: buildBike(0x212121, 0xf2efe6), lane: X + 0.8, dir: -1, speed: 5.8, wait: 9 },
 	];
+	const vs = all.slice(0, [0, 2, 4][lvl]); // 0.78.0: nízka kvalita bez dopravy
 	const END = AZ + CL + 1.2; // za svetlami ulice (rovina na AZ + CL)
 	for (const t of vs) {
 		t.z = -t.dir * END;
@@ -1609,7 +1614,8 @@ export function buildAlley(scene, quality) {
 	const root = new THREE.Group();
 	root.visible = false;
 	scene.add(root);
-	const high = quality === 'high';
+	const high = quality !== 'low';
+	const lvl = quality === 'low' ? 0 : quality === 'medium' ? 1 : 2; // 0.78.0: počet postáv a zvierat
 
 	// zem: hlavná ulička a pokračovanie za zákrutou (na −x konci doľava, k +z)
 	const gt = groundTex();
@@ -2132,9 +2138,9 @@ export function buildAlley(scene, quality) {
 	// obchodík s čajom pri stole: lavička a tyče striešky stoja na ulici, kamera ich obíde
 	const shop = { x0: 2.25, x1: 5.15, z0: -AZ - 2, z1: -AZ + 0.72, y: FY + 2.6 };
 
-	const people = buildPeople(root);
-	const walkers = buildWalkers(root);
-	const traffic = buildTraffic(root);
+	const people = buildPeople(root, lvl);
+	const walkers = buildWalkers(root, lvl);
+	const traffic = buildTraffic(root, lvl);
 	// 0.74.0: zvieratá – krava, psy, vrany (chodci ich obchádzajú, zvieratá obchádzajú ľudí a stánky)
 	const walkerCircles = walkers.map((w) => ({ f: w.rig, r: 0.35 }));
 	const peopleCircles = people.map((p) => ({ f: p.f, r: 0.35 }));
@@ -2150,6 +2156,7 @@ export function buildAlley(scene, quality) {
 		dogSpot: { x: -9.6, z: -AZ + 1.35, rot: 0.6 },
 		// 0.75.2 (Robo): vrany sedia na drôtoch krížom cez uličku, nie hocikde
 		crows: perches,
+		lvl,
 	});
 	allCircles.push(...peopleCircles, ...walkerCircles, ...animals.list);
 	// 0.74.0: kopa smetí pri stene (krava pri nej leží): vrecia, škatule, šupky

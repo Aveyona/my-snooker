@@ -781,8 +781,9 @@ export class UI {
 			<h3>${_t('Nastavenia')}</h3>
 			<label>${_t('Kvalita obrazu')}
 				<select data-k="quality">
-					<option value="high">${_t('Vysoká (tiene)')}</option>
-					<option value="low">${_t('Nízka (pre slabšie zariadenia)')}</option>
+					<option value="high">${_t('Vysoká (tiene, všetky postavy a zvieratá)')}</option>
+					<option value="medium">${_t('Stredná (tiene, menej postáv)')}</option>
+					<option value="low">${_t('Nízka (bez tieňov, najmenej postáv – slabšie zariadenia)')}</option>
 				</select></label>
 			<label>${_t('Vzhľad stola')}
 				<select data-k="tableDetail">

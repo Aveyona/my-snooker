@@ -1879,4 +1879,8 @@ export default {
 	'Prekážky v Uličke · 21 kôl na čas': 'Obstacles in the Alley · 21 rounds against the clock',
 	'Zatiaľ nikto nehral': 'Nobody has played yet',
 	'Buď prvý na tabuli!': 'Be the first on the board!',
+	'Vysoká (tiene, všetky postavy a zvieratá)': 'High (shadows, all people and animals)',
+	'Stredná (tiene, menej postáv)': 'Medium (shadows, fewer people)',
+	'Nízka (bez tieňov, najmenej postáv – slabšie zariadenia)': 'Low (no shadows, fewest people – weaker devices)',
+	'Kvalita grafiky sa zmení po obnovení stránky (F5).': 'Graphics quality changes after reloading the page (F5).',
 };

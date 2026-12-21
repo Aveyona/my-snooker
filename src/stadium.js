@@ -32,7 +32,8 @@ export function buildStadium(scene, quality, clock = 45) {
 	const root = new THREE.Group();
 	root.visible = false;
 	scene.add(root);
-	const high = quality === 'high';
+	const high = quality !== 'low';
+	const lvl = quality === 'low' ? 0 : quality === 'medium' ? 1 : 2; // 0.78.0: počet postáv a zvierat
 	const add = (geo, mat, x, y, z, parent = root) => {
 		const m = new THREE.Mesh(geo, mat);
 		m.position.set(x, y, z);
@@ -1057,7 +1058,7 @@ export function buildStadium(scene, quality, clock = 45) {
 		[1.2, -1, { skin: 0xa8714f, shirt: 0x6c4fb3, hair: 0x222222 }, 'S'], // 0.39.1: ruky vedľa tela
 	];
 	const reserved = new Set();
-	decor.forEach(([x, side, colors, pose], i) => {
+	decor.slice(0, lvl ? 5 : 3).forEach(([x, side, colors, pose], i) => {
 		const idx = seatOf(x, side, 0);
 		reserved.add(idx);
 		const p = seatPlace(idx);
