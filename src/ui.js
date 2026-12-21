@@ -3038,7 +3038,14 @@ export class UI {
 		const opp = esc(info.names[1 - me] || _t('Súper'));
 		const ICON = { r: '✊', p: '✋', s: '✌️' };
 		const NAME = { r: _t('Kameň'), p: _t('Papier'), s: _t('Nožnice') };
-		const last = pre.last ? `<div class="mysn-pre-last">${_t('Ty')} ${ICON[pre.last[me]]} · ${opp} ${ICON[pre.last[1 - me]]}</div>` : '';
+		// 0.80.3: kto nestihol vybrať, prehral žreb
+		const late = pre.late === 0 || pre.late === 1 ? pre.late : -1;
+		const last =
+			late >= 0
+				? `<div class="mysn-pre-last">${late === me ? _t('Nestihol si vybrať – žreb prehrávaš.') : _t('{n} nestihol vybrať – žreb vyhrávaš.', { n: opp })}</div>`
+				: pre.last
+					? `<div class="mysn-pre-last">${_t('Ty')} ${ICON[pre.last[me]]} · ${opp} ${ICON[pre.last[1 - me]]}</div>`
+					: '';
 		let body;
 		if (pre.win < 0) {
 			const title = pre.round > 1 ? _t('Remíza! Ešte raz (kolo {n})', { n: pre.round }) : _t('Žreb: kto rozbíja');
@@ -3101,7 +3108,7 @@ export class UI {
 		const end = Date.now() + (pre.left || 0) * 1000;
 		const tick = () => {
 			const l = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-			leftEl.textContent = pre.win < 0 ? _t('Zostáva {n} s, potom sa vyberie náhodne.', { n: l }) : pre.win === me ? _t('Zostáva {n} s, potom rozbíjaš ty.', { n: l }) : '';
+			leftEl.textContent = pre.win < 0 ? _t('Zostáva {n} s – kto nestihne vybrať, prehrá žreb.', { n: l }) : pre.win === me ? _t('Zostáva {n} s, potom rozbíjaš ty.', { n: l }) : '';
 		};
 		tick();
 		this._preTick = setInterval(tick, 500);

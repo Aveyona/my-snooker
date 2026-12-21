@@ -1865,4 +1865,7 @@ export default {
 	'Stredná (tiene, menej postáv)': 'मध्यम (परछाइयाँ, कम लोग)',
 	'Nízka (bez tieňov, najmenej postáv – slabšie zariadenia)': 'निम्न (बिना परछाइयों के, सबसे कम लोग – कमज़ोर डिवाइस)',
 	'Kvalita grafiky sa zmení po obnovení stránky (F5).': 'ग्राफ़िक्स गुणवत्ता पेज रीलोड (F5) के बाद बदलेगी।',
+	'Nestihol si vybrať – žreb prehrávaš.': 'आप समय पर नहीं चुन पाए – आप टॉस हार गए।',
+	'{n} nestihol vybrať – žreb vyhrávaš.': '{n} समय पर नहीं चुन पाए – आप टॉस जीत गए।',
+	'Zostáva {n} s – kto nestihne vybrať, prehrá žreb.': '{n} सेकंड बाकी – जो समय पर नहीं चुनेगा, वह टॉस हारेगा।',
 };

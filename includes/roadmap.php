@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.80.3', '21. 12. 2026', 'Žreb pred zápasom: kto do 15 s nevyberie kameň, papier alebo nožnice, prehrá žreb (súper si vyberie, kto rozbíja); keď nestihnú obaja, rozhodne náhoda. Hra to oznámi obom.' ),
 		array( '0.80.2', '21. 12. 2026', 'Žreb pred zápasom (kameň, papier, nožnice) rýchlejšie: na výber 15 s (predtým 40), víťaz žrebu má na rozhodnutie, kto rozbíja, 10 s (predtým 20), stav žrebu sa obnovuje každých 0,8 s (predtým 1,5 s).' ),
 		array( '0.80.1', '21. 12. 2026', 'Rudo: kto ho má v Nastaveniach vypnutého (Komentátor Rudo v lige), nepočuje ho ani vo vlastnom zápase. Pri žrebe sa voľba Ruda nastaví podľa Nastavení hráča – predtým mali obaja predvolene „zapnutý“, takže sa „zhodli“ a Rudo hral aj tomu, kto ho vypol. Zhoda hráčov naďalej platí pre divákov.' ),
 		array( '0.80.0', '21. 12. 2026', 'Falše: oprava mierenia na serveri (biela s falšou príde tam, kam hráč mieril, napriek odklonu od tága a oblúku) platí pre každý uhol tága pod massé (45°). Predtým len do 10° – pri zdvihnutom tágu (pri mantineli, ponad guľu) išla zasiahnutá guľa s falšou o 5 až 30° mimo. Ostáva len skutočné hodenie gule falšou (asi 1 – 2°). Zámerný oblúk falšou = massé (od 45°).' ),

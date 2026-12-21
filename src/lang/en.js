@@ -1883,4 +1883,7 @@ export default {
 	'Stredná (tiene, menej postáv)': 'Medium (shadows, fewer people)',
 	'Nízka (bez tieňov, najmenej postáv – slabšie zariadenia)': 'Low (no shadows, fewest people – weaker devices)',
 	'Kvalita grafiky sa zmení po obnovení stránky (F5).': 'Graphics quality changes after reloading the page (F5).',
+	'Nestihol si vybrať – žreb prehrávaš.': 'You did not choose in time – you lose the draw.',
+	'{n} nestihol vybrať – žreb vyhrávaš.': '{n} did not choose in time – you win the draw.',
+	'Zostáva {n} s – kto nestihne vybrať, prehrá žreb.': '{n} s left – whoever does not choose in time loses the draw.',
 };

@@ -179,12 +179,19 @@ function mysn_pre_tick( $m ) {
 	}
 	$age = time() - (int) $p['t'];
 	if ( $p['win'] < 0 && $age > MYSN_PRE_PICK ) {
-		foreach ( array( 0, 1 ) as $i ) {
-			if ( '' === $p['pick'][ $i ] ) {
+		// 0.80.3 (Robo): kto nestihne vybrať, prehrá žreb; nestihli obaja = rozhodne náhoda
+		$late = array( '' === $p['pick'][0], '' === $p['pick'][1] );
+		if ( $late[0] !== $late[1] ) {
+			$p['last'] = $p['pick'];
+			$p['t']    = time();
+			$p['win']  = $late[0] ? 1 : 0;
+			$p['late'] = $late[0] ? 0 : 1; // kto nestihol
+		} else {
+			foreach ( array( 0, 1 ) as $i ) {
 				$p['pick'][ $i ] = array( 'r', 'p', 's' )[ wp_rand( 0, 2 ) ];
 			}
+			mysn_pre_resolve( $p );
 		}
-		mysn_pre_resolve( $p );
 		mysn_pre_set( $m['id'], $p );
 	} elseif ( $p['win'] >= 0 && $age > MYSN_PRE_WIN ) {
 		mysn_pre_finish( $m, $p, (int) $p['win'] );
@@ -203,6 +210,7 @@ function mysn_pre_out( $m, $me ) {
 		'mine'  => $me >= 0 ? (string) $p['pick'][ $me ] : '',
 		'ready' => array( '' !== $p['pick'][0], '' !== $p['pick'][1] ),
 		'last'  => $p['last'],
+		'late'  => isset( $p['late'] ) ? (int) $p['late'] : -1, // 0.80.3 kto nestihol vybrať
 		'win'   => (int) $p['win'],
 		'done'  => (int) $p['done'],
 		'brk'   => (int) $p['brk'],
