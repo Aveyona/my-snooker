@@ -387,13 +387,42 @@ export function buildAnimals(root, FY, cfg) {
 	Object.assign(sleeper, { r: 0.35, t: 0 });
 	list.push(sleeper);
 	// vrany na streche čajovne
-	const crows = cfg.crows.map(([x, y, z], i) => {
-		const c = buildCrow();
-		c.f.position.set(x, y, z);
-		c.f.rotation.y = (i * 2.1) % 6.28;
-		root.add(c.f);
-		return { ...c, home: [x, y, z], hop: 0, peck: 0, t: 1 + i * 1.7, fly: null };
-	});
+	// vrany na drôtoch: miesto = bod na drôte, natočené naprieč drôtom (ako vtáky na elektrike)
+	const perches = cfg.crows;
+	const used = new Set();
+	const pickPerch = (wireOk) => {
+		for (let n = 0; n < 40; n++) {
+			const i = Math.floor(Math.random() * perches.length);
+			if (!used.has(i) && (!wireOk || wireOk(perches[i]))) {
+				return i;
+			}
+		}
+		return Math.floor(Math.random() * perches.length);
+	};
+	const sit = (c, i) => {
+		used.delete(c.perch);
+		used.add(i);
+		c.perch = i;
+		const p = perches[i];
+		c.f.position.set(p.x, p.y, p.z);
+		c.f.rotation.y = p.rot + (Math.random() < 0.5 ? Math.PI : 0);
+	};
+	// dve vrany vedľa seba na jednom drôte, ďalšie na iných
+	const crows = perches.length
+		? [0, 1, 2, 3, 4].map((k) => {
+				const c = { ...buildCrow(), hop: 0, peck: 0, t: 1 + k * 1.7, fly: null, perch: -1 };
+				root.add(c.f);
+				return c;
+			})
+		: [];
+	if (crows.length) {
+		sit(crows[0], pickPerch());
+		const w0 = perches[crows[0].perch].w;
+		sit(crows[1], pickPerch((p) => p.w === w0));
+		sit(crows[2], pickPerch((p) => p.w !== w0));
+		sit(crows[3], pickPerch((p) => p.w !== w0));
+		sit(crows[4], pickPerch((p) => p.w === perches[crows[3].perch].w));
+	}
 
 	// realistické modely (načítajú sa na pozadí; dovtedy jednoduché zvieratá)
 	loadModel('zebu')
@@ -548,6 +577,7 @@ export function buildAnimals(root, FY, cfg) {
 				}
 				if (k >= 1) {
 					c.fly = null;
+					sit(c, c.to); // dosadne na drôt
 					for (const w of c.wings) {
 						w.rotation.z = 0;
 					}
@@ -565,13 +595,22 @@ export function buildAnimals(root, FY, cfg) {
 				const r = Math.random();
 				if (r < 0.45) {
 					c.peck = 1;
-				} else if (r < 0.8) {
+				} else if (r < 0.85) {
+					// poskok: otočí sa na drôte (stále naprieč drôtom) alebo poskočí na susedný bod
 					c.hop = 1;
-					c.f.rotation.y += (Math.random() - 0.5) * 1.5;
+					const p = perches[c.perch];
+					const nb = perches.findIndex((q, j) => j !== c.perch && q.w === p.w && Math.hypot(q.x - p.x, q.z - p.z) < 0.9 && !used.has(j));
+					if (nb >= 0 && Math.random() < 0.5) {
+						sit(c, nb);
+					} else {
+						c.f.rotation.y += Math.PI; // otočí sa na druhú stranu (stále naprieč drôtom)
+					}
 				} else {
-					// prelet: na iné miesto zo zoznamu
-					const to = cfg.crows[Math.floor(Math.random() * cfg.crows.length)];
-					c.fly = { a: [c.f.position.x, c.f.position.y, c.f.position.z], b: [to[0] + (Math.random() - 0.5) * 0.4, to[1], to[2] + (Math.random() - 0.5) * 0.2], k: 0, dur: 1.2 + Math.random() };
+					// prelet na iný drôt
+					c.to = pickPerch((p) => p.w !== perches[c.perch].w);
+					const to = perches[c.to];
+					used.add(c.to);
+					c.fly = { a: [c.f.position.x, c.f.position.y, c.f.position.z], b: [to.x, to.y, to.z], k: 0, dur: 1.4 + Math.random() };
 					if (sound) {
 						sound('alley-crow', c.f.position);
 					}

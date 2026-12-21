@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 function mysn_fp_expected() {
 	return array(
-		'0.75.1' => array(
+		'0.75.2' => array(
 			'ps' => 'a783c0a9',
 			'pa' => '967d7fd8',
 			'sm' => 'd45b707f',

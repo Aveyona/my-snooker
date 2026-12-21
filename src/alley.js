@@ -1928,10 +1928,22 @@ export function buildAlley(scene, quality) {
 		}
 	};
 	const V = (x, y, z) => new THREE.Vector3(x, y, z);
+	const perches = [];
+	let perchWire = 0;
 	// krížom cez hlavnú uličku
 	for (let k = 0; k < 90; k++) {
 		const x0 = -AX - CW + rnd() * (2 * AX + CW);
-		pushLine(sag(V(x0, FY + 3.4 + rnd() * 6, -AZ + 0.05), V(x0 + (rnd() - 0.5) * 7, FY + 3.4 + rnd() * 6, AZ - 0.05), 0.2 + rnd() * 1.4, 14));
+		const pts = sag(V(x0, FY + 3.4 + rnd() * 6, -AZ + 0.05), V(x0 + (rnd() - 0.5) * 7, FY + 3.4 + rnd() * 6, AZ - 0.05), 0.2 + rnd() * 1.4, 14);
+		pushLine(pts);
+		// 0.75.2: nižšie drôty pri stole – miesta, kde sedia vrany (body na drôte a jeho smer)
+		const mid = pts[7];
+		if (mid.y < FY + 5.2 && Math.abs(mid.x) < 11 && Math.abs(mid.x) > 1.2) {
+			for (let i = 3; i <= 11; i += 2) {
+				const d = pts[i + 1].clone().sub(pts[i - 1]);
+				perches.push({ x: pts[i].x, y: pts[i].y, z: pts[i].z, rot: Math.atan2(d.x, d.z) + Math.PI / 2, w: perchWire });
+			}
+			perchWire++;
+		}
 	}
 	// pozdĺž fasád (prevesené medzi úchytmi)
 	for (const side of [-1, 1]) {
@@ -2111,12 +2123,8 @@ export function buildAlley(scene, quality) {
 		dog: [[-15, 1.5, 2], [-9.6, 0.3, 4], [-4.6, 2.6, 3], [-14.2, -1.6, 5]],
 		sleeper: { x: -15.2, z: -AZ + 0.55, rot: Math.PI / 2 },
 		dogSpot: { x: -9.6, z: -AZ + 1.35, rot: 0.6 },
-		crows: [
-			[2.7, FY + 2.68, -AZ + 0.6],
-			[3.5, FY + 2.68, -AZ + 0.55],
-			[4.7, FY + 2.68, -AZ + 0.62],
-			[2.3, FY + 2.68, -AZ - 0.6],
-		],
+		// 0.75.2 (Robo): vrany sedia na drôtoch krížom cez uličku, nie hocikde
+		crows: perches,
 	});
 	allCircles.push(...peopleCircles, ...walkerCircles, ...animals.list);
 	// 0.74.0: kopa smetí pri stene (krava pri nej leží): vrecia, škatule, šupky
