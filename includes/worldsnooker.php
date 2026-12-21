@@ -79,9 +79,11 @@ function mysn_world_tick() {
 		}
 	}
 	$ev = (int) ( $r['ev'] ?? 0 );
-	if ( $age( 'pro' ) > 7 * DAY_IN_SECONDS ) {
-		$k = 'pro';
-		$d = mysn_sorg_get( 't=10' );
+	if ( $age( 'pro2' ) > 7 * DAY_IN_SECONDS ) {
+		// 0.75.3: t=10 potrebuje sezónu a typ (st=p profesionáli); bez nich snooker.org nevráti nič a všade boli „?“
+		$k  = 'pro2';
+		$sz = (int) gmdate( 'n', $now ) >= 6 ? (int) gmdate( 'Y', $now ) : (int) gmdate( 'Y', $now ) - 1;
+		$d  = mysn_sorg_get( 't=10&st=p&s=' . $sz );
 		if ( is_array( $d ) ) {
 			foreach ( $d as $p ) {
 				if ( ! empty( $p['ID'] ) && ! empty( $p['LastName'] ) ) {

@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.75.3', '21. 12. 2026', 'Televízor – svetový snooker: namiesto mien hráčov boli otázniky. Zoznam profesionálov zo snooker.org sa sťahuje so sezónou (t=10&st=p&s=…); chýbajúce mená sa dopĺňajú po jednom.' ),
 		array( '0.75.2', '21. 12. 2026', 'Ulička: vrany sedia na drôtoch krížom cez uličku (nižšie drôty okolo stola), natočené naprieč drôtom; poskakujú, otáčajú sa, prechádzajú po drôte a preletujú na iné drôty. Predtým viseli pred štítom čajovne.' ),
 		array( '0.75.1', '21. 12. 2026', 'Ulička: zebu stojí v strede uličky (za kvetinárstvom) hlavou k stolu, prežúva, obzerá sa a občas sa nakloní a žerie; chodci ju obchádzajú.' ),
 		array( '0.75.0', '21. 12. 2026', 'Ulička: realistické zvieratá zo Sketchfab (CC BY 4.0) – zebu s hrbom a rohmi (Mily: chôdza, státie, žranie pri smetiach), pes Shiba Inu (quander: stojí pri pani puri, sadá si, otriasa sa; druhý spí na boku pri stene), vrany (Alexei Ostapenko: sedia na streche čajovne, poskakujú, pri prelete mávajú krídlami). Modely sú zmenšené (meshopt, textúry WebP 1024 px, spolu asi 2,7 MB) a načítajú sa na pozadí; dovtedy ostanú jednoduché zvieratá. Autori v Pomocníkovi (Zdroje a autori) a v assets/models/…/LICENSE.txt.' ),
