@@ -1835,4 +1835,8 @@ export default {
 	'Server úder neprijal ({why}), stôl je znova podľa servera.': 'सर्वर ने शॉट स्वीकार नहीं किया ({why}); टेबल फिर से सर्वर के अनुसार है।',
 	'Hodenie gule': 'बॉल थ्रो',
 	'Pri náraze sa gule o seba trú, preto zasiahnutá guľa trochu uhne od čiary mierenia (ako v skutočnom snookri): pri pomalom reze o 1–1,5° k menšiemu uhlu, pri bočnej falši na opačnú stranu, ako je falša. Pri pomalom údere mier o kúsok tenšie (pri falši trochu do strany falše), pri silnejšom údere je odchýlka malá.': 'टक्कर पर बॉल आपस में रगड़ती हैं, इसलिए ऑब्जेक्ट बॉल निशाने की रेखा से थोड़ा हटती है (असली स्नूकर की तरह): धीमे कट पर 1–1.5° छोटे कोण की ओर, साइड स्पिन के साथ स्पिन की उलटी ओर। धीमे शॉट में थोड़ा पतला निशाना लें (स्पिन के साथ थोड़ा स्पिन की ओर); तेज़ शॉट में विचलन कम होता है।',
+	'dnes': 'आज',
+	'včera': 'कल',
+	'prestávka': 'विराम',
+	'Údaje: snooker.org': 'डेटा: snooker.org',
 };

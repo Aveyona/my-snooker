@@ -1853,4 +1853,8 @@ export default {
 	'Server úder neprijal ({why}), stôl je znova podľa servera.': 'The server did not accept the shot ({why}); the table now follows the server again.',
 	'Hodenie gule': 'Ball throw',
 	'Pri náraze sa gule o seba trú, preto zasiahnutá guľa trochu uhne od čiary mierenia (ako v skutočnom snookri): pri pomalom reze o 1–1,5° k menšiemu uhlu, pri bočnej falši na opačnú stranu, ako je falša. Pri pomalom údere mier o kúsok tenšie (pri falši trochu do strany falše), pri silnejšom údere je odchýlka malá.': 'On impact the balls rub against each other, so the object ball leaves the aiming line slightly (as in real snooker): on a slow cut by 1–1.5° towards a smaller angle, with side spin to the side opposite the spin. On a slow shot aim a little thinner (with side spin a little towards the spin side); on a firmer shot the deviation is small.',
+	'dnes': 'today',
+	'včera': 'yesterday',
+	'prestávka': 'interval',
+	'Údaje: snooker.org': 'Data: snooker.org',
 };

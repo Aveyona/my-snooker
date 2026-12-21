@@ -1492,6 +1492,53 @@ export function buildRoomShell(scene, quality, opts = {}) {
 			g.font = `${w} ${size}px "Segoe UI", Arial, sans-serif`;
 			g.fillText(t, x, y);
 		};
+		const loc = LANG === 'en' ? 'en-GB' : LANG === 'hi' ? 'en-IN' : 'sk-SK';
+		const hm = (t) => new Date(t * 1000).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
+		const dayOf = (t) => {
+			const d = new Date(t * 1000);
+			const today = new Date();
+			const y = new Date(Date.now() - 864e5);
+			if (d.toDateString() === today.toDateString()) {
+				return _t('dnes');
+			}
+			if (d.toDateString() === y.toDateString()) {
+				return _t('včera');
+			}
+			return d.toLocaleDateString(loc, { day: 'numeric', month: 'numeric' });
+		};
+		const worldSlide = (g, kind) => {
+			const w = tvWorld || { live: [], res: [], next: [] };
+			bg(g, '#101826', '#04070c');
+			txt(g, _t('Svetový snooker'), 640, 100, 70, '#ffd34d', 800);
+			if (w.event) {
+				txt(g, w.event.name + (w.event.city ? ` · ${w.event.city}` : ''), 640, 155, 36, '#e8eefc', 600);
+			}
+			const head = { live: [_t('● NAŽIVO'), '#ff5a5a'], res: [_t('Výsledky'), '#7CFC8A'], next: [_t('Najbližšie zápasy'), '#7fb6ff'] }[kind];
+			txt(g, head[0], 640, 228, 40, head[1], 800);
+			const cut = (t) => (t.length > 20 ? t.slice(0, 19) + '…' : t);
+			(w[kind] || []).slice(0, 5).forEach((m, i) => {
+				const y = 305 + i * 76;
+				const c1 = kind === 'res' ? (m.w === 1 ? '#ffd34d' : '#9fb0c6') : '#fff';
+				const c2 = kind === 'res' ? (m.w === 2 ? '#ffd34d' : '#9fb0c6') : '#fff';
+				txt(g, cut(m.p1), 555, y, 40, c1, m.w === 1 ? 800 : 600, 'right');
+				txt(g, cut(m.p2), 725, y, 40, c2, m.w === 2 ? 800 : 600, 'left');
+				if (kind === 'next') {
+					txt(g, m.t ? hm(m.t) : '–', 640, y, 36, '#ffd34d', 700);
+					if (m.t) {
+						txt(g, dayOf(m.t), 1230, y, 26, '#8fa3bd', 500, 'right');
+					}
+				} else {
+					txt(g, `${m.s1} : ${m.s2}`, 640, y, 42, kind === 'live' ? '#ffd34d' : '#fff', 800);
+					if (kind === 'live' && m.brk) {
+						txt(g, _t('prestávka'), 1230, y, 26, '#8fa3bd', 500, 'right');
+					} else if (kind === 'res' && m.t) {
+						txt(g, dayOf(m.t), 1230, y, 26, '#8fa3bd', 500, 'right');
+					}
+				}
+			});
+			// podmienka snooker.org: zdroj výrazne uvedený
+			txt(g, _t('Údaje: snooker.org'), 640, 698, 30, '#c9d6e8', 700);
+		};
 		const SLIDES = [
 			(g) => {
 				bg(g, '#0b2a4d', '#05101f');
@@ -1532,32 +1579,17 @@ export function buildRoomShell(scene, quality, opts = {}) {
 				txt(g, _t('Správy, videá a komunita'), 640, 390, 52, '#ffb3be', 500);
 				txt(g, 'hedlajner.sk', 640, 600, 56, '#ffd34d', 700);
 			},
-			(g) => {
-				// svetový snooker teraz (snooker.org): turnaj, živé zápasy, najbližšie zápasy v miestnom čase
-				const w = tvWorld;
-				bg(g, '#101826', '#04070c');
-				txt(g, _t('Svetový snooker'), 640, 110, 76, '#ffd34d', 800);
-				if (w.event) {
-					txt(g, w.event.name + (w.event.city ? ` · ${w.event.city}` : ''), 640, 165, 38, '#e8eefc', 600);
-				}
-				const rows = w.live.length ? w.live.slice(0, 4) : w.next.slice(0, 4);
-				txt(g, w.live.length ? _t('● NAŽIVO') : _t('Najbližšie zápasy'), 640, 245, 40, w.live.length ? '#ff5a5a' : '#7fb6ff', 800);
-				rows.forEach((m, i) => {
-					const y = 330 + i * 86;
-					const cut = (t) => (t.length > 20 ? t.slice(0, 19) + '…' : t);
-					txt(g, cut(m.p1), 560, y, 44, '#fff', 600, 'right');
-					txt(g, cut(m.p2), 720, y, 44, '#fff', 600, 'left');
-					if (w.live.length) {
-						txt(g, `${m.s1} : ${m.s2}`, 640, y, 46, '#ffd34d', 800);
-					} else {
-						const d = m.t ? new Date(m.t * 1000) : null;
-						txt(g, d ? d.toLocaleTimeString(LANG === 'en' ? 'en-GB' : LANG === 'hi' ? 'en-IN' : 'sk-SK', { hour: '2-digit', minute: '2-digit' }) : '–', 640, y, 40, '#ffd34d', 700);
-					}
-				});
-				txt(g, _t('Zdroj: snooker.org'), 1240, 700, 26, '#8fa3bd', 500, 'right');
-			},
+			// 0.73.0: svetový snooker (snooker.org) – tri snímky: naživo, výsledky (dnes a včera), najbližšie zápasy
+			(g) => worldSlide(g, 'live'),
+			(g) => worldSlide(g, 'res'),
+			(g) => worldSlide(g, 'next'),
 		];
-		const WORLD = SLIDES.length - 1; // snímka Svetový snooker (posledná; 0.51.1: bez reklamy na chat, oprava indexu)
+		const WORLD = SLIDES.length - 3; // prvá snímka Svetového snookera (0.73.0: tri snímky na konci)
+		const worldKind = ['live', 'res', 'next'];
+		const worldHas = (i) => {
+			const k = worldKind[i - WORLD];
+			return !k || !!(tvWorld && tvWorld.on && tvWorld[k] && tvWorld[k].length);
+		};
 		const off = document.createElement('canvas');
 		off.width = 1280;
 		off.height = 720;
@@ -1581,8 +1613,8 @@ export function buildRoomShell(scene, quality, opts = {}) {
 				return;
 			}
 			cur = (cur + 1) % SLIDES.length;
-			if (SLIDES[cur] === SLIDES[WORLD] && !(tvWorld && tvWorld.on && (tvWorld.live.length || tvWorld.next.length))) {
-				cur = (cur + 1) % SLIDES.length; // svetový snooker len keď sú údaje
+			for (let n = 0; n < 3 && !worldHas(cur); n++) {
+				cur = (cur + 1) % SLIDES.length; // snímky svetového snookera len keď majú údaje
 			}
 			paint(cur);
 			let k = 0;
@@ -1783,7 +1815,7 @@ export function buildRoomShell(scene, quality, opts = {}) {
 		},
 		/** Svetový snooker zo servera (snooker.org): { on, event, live, next } alebo null. */
 		setWorld(d) {
-			tvWorld = d && d.on ? { event: d.event || null, live: d.live || [], next: d.next || [], on: true } : null;
+			tvWorld = d && d.on ? { event: d.event || null, live: d.live || [], res: d.res || [], next: d.next || [], on: true } : null;
 		},
 		// 0.32.1: kriedová tabuľa Úspechy pri bare (Ctrl a klik)
 		achBoard: { pos: new THREE.Vector3(-RX + 1.6, ACHB.y, ACHB.z), look: new THREE.Vector3(-RX, ACHB.y, ACHB.z) },

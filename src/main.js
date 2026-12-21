@@ -158,7 +158,7 @@ export function start(root, config = {}) {
 	const applyRackLed = () => room.setRackLed(settings.rackLed === 'off' ? null : RACK_LED_HEX[settings.rackLed] || RACK_LED_HEX.warm);
 	applyRackLed();
 	room.setTv(settings.tvOn !== false); // obrazovka s reklamou nad mixpultom (0.32.6)
-	// svetový snooker na obrazovke (snooker.org cez server, 0.33.0): každých 5 minút
+	// svetový snooker na obrazovke (snooker.org cez server, 0.33.0): živé zápasy, výsledky, najbližšie
 	const worldLoad = () => {
 		if (!config.restUrl || document.hidden) {
 			return;
@@ -169,7 +169,7 @@ export function start(root, config = {}) {
 			.catch(() => null);
 	};
 	setTimeout(worldLoad, 4000);
-	setInterval(worldLoad, 5 * 60 * 1000);
+	setInterval(worldLoad, 60 * 1000); // 0.73.0: každú minútu (server drží pamäť a limit snooker.org)
 	room.setWallLamps(settings.wallLamps !== false);
 	const shellObjs = scene.children.filter((o) => !preShell.has(o)); // herňa (steny, nábytok, svetlá)
 	const table = buildTable(renderer);
