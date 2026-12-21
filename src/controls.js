@@ -47,6 +47,19 @@ export class Controls {
 		this.touchStroke = false; // úder ťahaním prstom
 
 		dom.addEventListener('mousemove', (e) => this.mouseMove(e));
+		// 0.77.2: ťah tága zo surových udalostí myši (pointerrawupdate) – chodia hneď, nie raz za snímok,
+		// takže sila úderu nezávisí od FPS; kde prehliadač nevie, ostáva mousemove
+		dom.addEventListener('pointerrawupdate', (e) => {
+			if (e.pointerType !== 'mouse' || !this.stroking || this.blocked) {
+				return;
+			}
+			this._rawAt = performance.now();
+			if (performance.now() < this._ignoreUntil || Math.abs(e.movementY || 0) > 2500) {
+				return;
+			}
+			this._evOk = e.isTrusted;
+			this.strokeMove(e.movementY || 0, e.timeStamp);
+		});
 		this.panning = false; // pravé tlačidlo: posúvanie pohľadu
 		dom.addEventListener('mousedown', (e) => {
 			if (e.button === 1) {
@@ -596,6 +609,9 @@ export class Controls {
 			}
 			return;
 		}
+		if (this.stroking && this._rawAt && performance.now() - this._rawAt < 500) {
+			return; // ťah už spracúvajú surové udalosti (pointerrawupdate)
+		}
 		if (this.stroking) {
 			// 0.66.9: pri ťahu tága sa veľké pohyby nezahadzujú – pri nízkom FPS (30) posiela prehliadač myš raz za
 			// snímok vo veľkých kusoch (rýchly ťah 300+ px); predtým sa nad 200 px zahodili a úder vyšiel slabý.
@@ -724,7 +740,10 @@ export class Controls {
 		const prev = this.strokePull;
 		this._nmv = (this._nmv || 0) + 1;
 		const ss = this.touchStroke ? this.touchStrokeSens || 1 : this.strokeSens || 1; // šúpatko Ťahanie tága (myš) alebo Ťahanie tága prstom
-		this.strokePull = Math.max(-0.02, Math.min(1, prev + (dy * ss) / this.strokePx));
+		const np = prev + (dy * ss) / this.strokePx;
+		// 0.77.2: pri dotyku bielej sa poloha neorezáva na −0,02 – inak sa pri rýchlom ťahu a nízkom FPS (veľký
+		// skok v jednej udalosti) stratila časť pohybu a úder vyšiel slabší, než bol ťah
+		this.strokePull = prev > 0.004 && np <= 0.004 && dy < 0 ? Math.max(-1, np) : Math.max(-0.02, Math.min(1, np));
 		this._max = Math.max(this._max, this.strokePull);
 		this._hist.push({ t: now, p: this.strokePull });
 		// surový záznam ťahu (0.40.0): server z neho prepočíta silu úderu; len skutočné udalosti myši alebo prsta
