@@ -3054,8 +3054,18 @@ export class UI {
 			body = `<div class="mysn-choice-t"><b>${_t('{n} vyhral žreb', { n: opp })}</b></div>${last}<div class="mysn-pre-wait">${_t('Vyberá, kto rozbíja…')}</div>`;
 		}
 		if (info.league) {
-			// 0.72.0: Rudo áno/nie a jazyk; zhoda hráčov platí pre všetkých (aj pred nastavením divákov)
-			const r = pre.rudo || [1, 1];
+			// 0.80.1: na začiatku žrebu sa voľba Ruda nastaví podľa mojich Nastavení (Komentátor Rudo v lige) –
+			// predtým mali obaja hráči predvolene „zapnutý“, takže sa „zhodli“, aj keď ho jeden v Nastaveniach vypol
+			const r0 = pre.rudo || [1, 1];
+			const key = String(info.mid || '') + (info.names || []).join('|');
+			if (this._preRudoKey !== key) {
+				this._preRudoKey = key;
+				const want = this.opts.settings && this.opts.settings.rudoOn === 'off' ? 0 : 1;
+				if (!!r0[me] !== !!want) {
+					this.opts.onAction('prematch', { rudo: want });
+				}
+			}
+			const r = r0;
 			const rl = pre.rlang || ['sk', 'sk'];
 			const LN = { sk: 'Slovenčina', en: 'English' };
 			const onOff = (v) => (v ? `<b class="mysn-pre-y">${_t('zapnutý')}</b>` : `<b class="mysn-pre-n">${_t('vypnutý')}</b>`);

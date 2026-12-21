@@ -5739,7 +5739,7 @@ export function start(root, config = {}) {
 			notice: (k) => notice(k), // 0.44.1: zvuky upozornení
 			// 0.44.0: žreb pred zápasom; po skončení hlásenie, kto rozbíja
 			pre: (pre, m) => {
-				ui.prematch(pre, { me: m.me, names: m.players.map((p) => p.name), league: !!m.league, clock: config.clock || 45 });
+				ui.prematch(pre, { me: m.me, mid: m.id, names: m.players.map((p) => p.name), league: !!m.league, clock: config.clock || 45 });
 				if (pre && !pre.done) {
 					preShown = true;
 					controls.uncapture();
@@ -6590,7 +6590,9 @@ export function start(root, config = {}) {
 				return false;
 			}
 			const f = forced();
-			const ok = f === true || (f === null && settings.rudoOn !== 'off');
+			// 0.80.1: hráč, ktorý má Ruda v Nastaveniach vypnutého, ho nepočuje nikdy (zhoda hráčov platí pre divákov)
+			const meOff = !game.spectating && settings.rudoOn === 'off';
+			const ok = !meOff && (f === true || (f === null && settings.rudoOn !== 'off'));
 			// hráči ho chcú obaja: počuť ho aj u diváka so stlmeným Rudom
 			const fix = ok && f === true && !(+settings.volRudo > 0.05);
 			if (fix !== volFix) {
