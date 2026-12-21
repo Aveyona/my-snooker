@@ -2106,12 +2106,8 @@ export function buildAlley(scene, quality) {
 		obst: OBST,
 		limZ: AZ - 0.45,
 		circles: () => allCircles,
-		cow: [
-			{ x: 9.6, z: 1.2 },
-			{ x: 12.3, z: -AZ + 1.05, lie: true },
-			{ x: 7.4, z: -0.9 },
-			{ x: 11.2, z: 1.9 },
-		],
+		// 0.75.1 (Robo): krava stojí v strede uličky hlavou k stolu, prežúva a občas sa nakloní a žerie
+		cow: [{ x: 8.6, z: 0, face: -Math.PI / 2, graze: true }],
 		dog: [[-15, 1.5, 2], [-9.6, 0.3, 4], [-4.6, 2.6, 3], [-14.2, -1.6, 5]],
 		sleeper: { x: -15.2, z: -AZ + 0.55, rot: Math.PI / 2 },
 		dogSpot: { x: -9.6, z: -AZ + 1.35, rot: 0.6 },

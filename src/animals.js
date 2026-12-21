@@ -362,7 +362,7 @@ export function buildAnimals(root, FY, cfg) {
 	// krava
 	const cow = buildCow();
 	cow.f.position.set(cfg.cow[0].x, FY, cfg.cow[0].z);
-	cow.f.rotation.y = 1.2;
+	cow.f.rotation.y = cfg.cow[0].face !== undefined ? cfg.cow[0].face : 1.2;
 	root.add(cow.f);
 	Object.assign(cow, { r: 0.75, spots: cfg.cow, i: 0, state: 'stand', t: 8, lie: 0, ph: 0, chew: 0, look: 0, lookT: 2 });
 	list.push(cow);
@@ -434,11 +434,14 @@ export function buildAnimals(root, FY, cfg) {
 			cow.neck.rotation.x = 0.15 + Math.sin(cow.ph * 2) * 0.04; // hlava kýve pri chôdzi
 			if (d < 0.1 || cow.t < 0) {
 				cow.idleClip = Math.random() < 0.5 ? '.001' : '.002';
-				cow.state = sp.lie ? 'down' : 'stand';
+				cow.state = sp.lie || (sp.graze && Math.random() < 0.35) ? 'down' : 'stand'; // 0.75.1 občas sa nakloní a žerie
 				cow.t = sp.lie ? 40 + Math.random() * 30 : 14 + Math.random() * 16;
 			}
 		} else {
 			walkLegs(cow, 0, 0);
+			if (sp.face !== undefined) {
+				turnTo(cow.f, sp.face, dt, 1.2); // 0.75.1 stojí hlavou k stolu
+			}
 			if (cow.state === 'down' && !cow.model) {
 				cow.lie = Math.min(1, cow.lie + dt * 0.5);
 			} else if (cow.state === 'up') {
