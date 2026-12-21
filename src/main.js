@@ -613,6 +613,7 @@ export function start(root, config = {}) {
 	const office = buildOffice(scene);
 	const alley = buildAlley(scene, settings.quality); // 0.45.0 Ulička
 	alley.setPeople(settings.alleyPeople !== false);
+	alley.setSound((slot, p) => sound.fx(slot, { pos: { x: p.x, y: p.y + 1, z: p.z } })); // 0.74.0 zvieratá v uličke (len nahraté zvuky)
 	office.root.add(new THREE.AmbientLight(0xffe6c8, settings.quality === 'high' ? 0.22 : 0.4)); // herňa je v kancelárii skrytá (aj jej svetlo)
 	/*
 	 * Všetky miestnosti sú v jednej scéne vedľa seba (herňa, kancelária za ňou, štadión). Kreslí sa len tá,

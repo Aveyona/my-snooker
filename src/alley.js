@@ -6,6 +6,7 @@
  * súkno so čmáranicami nastaví main.js (felt street).
  */
 import * as THREE from 'three';
+import { buildAnimals } from './animals.js';
 import { buildFan, updateFans, buildReferee } from './fans.js';
 import { realFan, realWalker } from './realPerson.js';
 
@@ -2097,6 +2098,62 @@ export function buildAlley(scene, quality) {
 	const people = buildPeople(root);
 	const walkers = buildWalkers(root);
 	const traffic = buildTraffic(root);
+	// 0.74.0: zvieratá – krava, psy, vrany (chodci ich obchádzajú, zvieratá obchádzajú ľudí a stánky)
+	const walkerCircles = walkers.map((w) => ({ f: w.rig, r: 0.35 }));
+	const peopleCircles = people.map((p) => ({ f: p.f, r: 0.35 }));
+	const allCircles = [];
+	const animals = buildAnimals(root, FY, {
+		obst: OBST,
+		limZ: AZ - 0.45,
+		circles: () => allCircles,
+		cow: [
+			{ x: 9.6, z: 1.2 },
+			{ x: 12.3, z: -AZ + 1.05, lie: true },
+			{ x: 7.4, z: -0.9 },
+			{ x: 11.2, z: 1.9 },
+		],
+		dog: [[-15, 1.5, 2], [-9.6, 0.3, 4], [-4.6, 2.6, 3], [-14.2, -1.6, 5]],
+		sleeper: { x: -15.2, z: -AZ + 0.55, rot: Math.PI / 2 },
+		crows: [
+			[2.7, FY + 2.68, -AZ + 0.6],
+			[3.5, FY + 2.68, -AZ + 0.55],
+			[4.7, FY + 2.68, -AZ + 0.62],
+			[2.3, FY + 2.68, -AZ - 0.6],
+		],
+	});
+	allCircles.push(...peopleCircles, ...walkerCircles, ...animals.list);
+	// 0.74.0: kopa smetí pri stene (krava pri nej leží): vrecia, škatule, šupky
+	{
+		const bagMats = [0x1f2a1f, 0x2b2b30, 0x3a4a2a, 0x6b6b72].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 }));
+		const boxMat = new THREE.MeshStandardMaterial({ color: 0x9a7b52, roughness: 0.95 });
+		const peel = new THREE.MeshStandardMaterial({ color: 0xd9b23a, roughness: 0.8 });
+		const tx = 13.6;
+		const tz = -AZ + 0.55;
+		for (let i = 0; i < 9; i++) {
+			const b = new THREE.Mesh(new THREE.SphereGeometry(0.22 + rnd() * 0.1, 10, 8), bagMats[i % bagMats.length]);
+			b.scale.set(1, 0.7 + rnd() * 0.3, 0.9);
+			b.position.set(tx + (rnd() - 0.5) * 1.1, FY + 0.14 + (i > 5 ? 0.22 : 0), tz + (rnd() - 0.5) * 0.6);
+			b.castShadow = true;
+			root.add(b);
+		}
+		for (let i = 0; i < 3; i++) {
+			const bx = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.28, 0.32), boxMat);
+			bx.position.set(tx - 0.8 + i * 0.6, FY + 0.14, tz + 0.35 - i * 0.2);
+			bx.rotation.y = rnd() * 1.5;
+			bx.rotation.z = (rnd() - 0.5) * 0.4;
+			root.add(bx);
+		}
+		for (let i = 0; i < 14; i++) {
+			const pl = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 4), peel);
+			pl.scale.set(1.6, 0.3, 0.6);
+			pl.position.set(tx + (rnd() - 0.5) * 2.2, FY + 0.012, tz + 0.3 + rnd() * 0.9);
+			pl.rotation.y = rnd() * 6;
+			root.add(pl);
+		}
+		OBST.push([tx, tz, 0.75, 0.45]);
+	}
+	const walkAvoid = people.concat(animals.list); // chodci obchádzajú aj zvieratá
+	let animalSound = null;
 
 	// svetlo: noc (tmavomodré nebo zhora), teplé svetlo žiaroviek, oranžová žiara spoza zákruty
 	root.add(new THREE.HemisphereLight(0x3a4670, 0x2a1e12, 0.45));
@@ -2120,8 +2177,9 @@ export function buildAlley(scene, quality) {
 			return;
 		}
 		updateFans(people, dt, cueBall); // ľudia hlavou sledujú bielu guľu
-		updateWalkers(walkers, dt, people);
+		updateWalkers(walkers, dt, walkAvoid);
 		updateTraffic(traffic, dt);
+		animals.update(dt, null, animalSound);
 		t0 += dt;
 		const f = 1 + Math.sin(t0 * 7.3) * 0.03 + Math.sin(t0 * 13.1) * 0.02;
 		warm1.intensity = (high ? 9 : 6) * f;
@@ -2140,5 +2198,9 @@ export function buildAlley(scene, quality) {
 			w.rig.visible = on;
 		}
 	};
-	return { root, update, setPeople, bulbs, limits: { z: AZ - 0.05, solids: [shop] } };
+	/** 0.74.0: prehrávanie zvukov zvierat (slot, poloha) – nastaví hra. */
+	const setSound = (fn) => {
+		animalSound = fn;
+	};
+	return { root, update, setPeople, setSound, bulbs, limits: { z: AZ - 0.05, solids: [shop] } };
 }
