@@ -12,6 +12,7 @@ import { lemonInGlass } from './lemon.js';
 import { sansevieria, cactus } from './plants.js';
 import { CUES, buildCueMesh } from './cues.js';
 import { CHALKS } from './chalks.js';
+import { perfMark } from './perf.js';
 import { buildNewspaper, buildMagazine, buildSnookerPaper } from './newspaper.js';
 
 export const ROOM = {
@@ -1626,12 +1627,19 @@ export function buildRoomShell(scene, quality, opts = {}) {
 				cur = (cur + 1) % SLIDES.length; // snímky svetového snookera len keď majú údaje
 			}
 			paint(cur);
+			// 0.79.0: prechod stmavnutím obrazovky (farba materiálu) – nová snímka sa do textúry nahrá len raz;
+			// predtým 12 nahraní textúry 1280 × 720 za pol sekundy každých 8 s (mohlo to trhnúť hrou)
+			perfMark('tv');
+			const m = scr.material;
 			let k = 0;
 			const step = () => {
 				k++;
-				show(Math.min(1, k / 8 + 0.05)); // prelínanie cez ~0,5 s
-				if (k < 12) {
-					setTimeout(step, 40);
+				if (k === 5) {
+					show(1);
+				}
+				m.color.setScalar(k < 5 ? 1 - k * 0.2 : Math.min(1, (k - 5) * 0.2 + 0.2));
+				if (k < 9) {
+					setTimeout(step, 45);
 				}
 			};
 			step();

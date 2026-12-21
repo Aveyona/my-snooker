@@ -2364,7 +2364,7 @@ function buildScreens(root, doors) {
 			});
 			led(g, w, h, 6);
 		},
-		0.25
+		0.5
 	);
 	big.grp.rotation.y = Math.PI / 2;
 	big.grp.position.set(-AX - CW + 1.05, FY + 6.1, 0);
@@ -2455,18 +2455,23 @@ function buildScreens(root, doors) {
 	pick.forEach((o, i) => {
 		const { d } = o;
 		const w = Math.min(1.7, Math.max(1.3, d.ow + 0.3));
-		const s = screen(d.grp, w, w * 0.47, 832, 392, ads[i], 0.25);
+		const s = screen(d.grp, w, w * 0.47, 832, 392, ads[i], 0.5); // 0.79.0: 2× za sekundu (menej nahrávania textúr)
 		s.grp.position.set(d.ox, d.oh + 0.12 + (w * 0.47) / 2, 0.14);
 	});
 
+	let turn = 0;
 	return {
 		tick(dt) {
 			t += dt;
-			for (const s of list) {
+			// 0.79.0: najviac jedna obrazovka za snímok (nahrávanie textúr sa rozloží)
+			for (let n = 0; n < list.length; n++) {
+				const s = list[(turn + n) % list.length];
 				if (t >= s.next) {
+					turn = (turn + n + 1) % list.length;
 					s.next = t + s.every;
 					s.draw(s.c.getContext('2d'), s.c.width, s.c.height, t);
 					s.tex.needsUpdate = true;
+					break;
 				}
 			}
 		},

@@ -31,6 +31,7 @@ import { UI } from './ui.js';
 import { Game, fmtTime, setReferee } from './match.js';
 import { Integrity } from './integrity.js';
 import { startRealPeople } from './realPerson.js';
+import { perfMonitor, perfMark } from './perf.js';
 import { Online } from './online.js';
 import { rtcSelfTest } from './rtc.js';
 import { remaining } from './ruleText.js';
@@ -1331,6 +1332,7 @@ export function start(root, config = {}) {
 		if (v === venue) {
 			return;
 		}
+		perfMark('venue:' + v);
 		winHold.stop();
 		ui.venue = v; // menu: Tréning mimo herne vráti do herne
 		setTimeout(() => refreshMenu(), 0);
@@ -7092,6 +7094,21 @@ export function start(root, config = {}) {
 		if (ldFrames > 3 && ((ldItems.done >= tot && performance.now() - ldT0 > 400) || performance.now() - ldT0 > 12000)) {
 			ldWait = false;
 			window.mysnLdDone();
+			// 0.79.0: shadery všetkých miestností (štadión, ulička, kancelária) sa pripravia hneď po načítaní –
+			// inak sa skompilujú až pri prvom vstupe do miestnosti a hra na chvíľu zamrzne
+			setTimeout(() => {
+				try {
+					const roots = [stadium.root, alley.root, office.root];
+					const was = roots.map((r) => r.visible);
+					roots.forEach((r) => (r.visible = true));
+					const pr = renderer.compileAsync(scene, rig.camera);
+					roots.forEach((r, i) => (r.visible = was[i]));
+					perfMark('precompile');
+					pr.catch(() => null);
+				} catch (e) {
+					// staršie prehliadače: shadery sa skompilujú ako doteraz
+				}
+			}, 1500);
 		}
 	};
 	// 0.64.7 tutoriál: pri texte s tlačidlom Ďalej sa na stole nedá nič robiť a kamera pomaly krúži okolo stola
@@ -7120,7 +7137,23 @@ export function start(root, config = {}) {
 			rig.setMode('cue');
 		}
 	};
+	// 0.79.0: meranie sekania (snímky nad 70 ms s okolnosťami) – súhrn na server každé 2 minúty
+	const perfMon = config.user
+		? perfMonitor({
+				renderer,
+				quality: settings.quality,
+				ctx: () => `${venue}/${view || '-'}/${game.state}`,
+				send: (pl, beacon) => {
+					const body = JSON.stringify(pl);
+					const nonce = (online && online.net && online.net.nonce) || config.nonce;
+					fetch(config.restUrl + 'perf', { method: 'POST', credentials: 'same-origin', keepalive: !!beacon, headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce }, body }).catch(() => null);
+				},
+			})
+		: null;
 	const frame = (now) => {
+		if (perfMon) {
+			perfMon.frame(now);
+		}
 		const dt = Math.min(0.05, (now - last) / 1000);
 		last = now;
 		controls.update(dt);

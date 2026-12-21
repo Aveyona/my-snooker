@@ -4,6 +4,7 @@
  * sa v každom snímku natočia podľa jej kĺbov. Kým sa model nenačíta (alebo ak sa nenačíta), ostáva jednoduchá postava.
  */
 import * as THREE from 'three';
+import { perfMark } from './perf.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
@@ -173,7 +174,12 @@ function loadModel(dir, name, done) {
 	}
 	cache
 		.get(dir)
-		.then((fbx) => scheduleApply(() => done(cloneSkinned(fbx), url)))
+		.then((fbx) =>
+			scheduleApply(() => {
+				perfMark('model:' + dir);
+				done(cloneSkinned(fbx), url);
+			}),
+		)
 		.catch(() => {});
 }
 
