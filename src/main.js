@@ -2383,7 +2383,7 @@ export function start(root, config = {}) {
 			ui.showView(null); // štadión: stolička a návod na stolíku bez bočného panela
 			return;
 		}
-		ui.showView(name, name === 'rack' ? rackNow() : allCues(), cueSpec.id, name === 'office' ? officeData() : name === 'rack' ? rackInfoNow() : name === 'mixer' ? { radio } : name === 'magazine' ? room.rssItems : name === 'chair' ? (venue === 'league' ? null : { news: room.newsItems, rss: room.rssItems }) : room.newsItems);
+		ui.showView(name, name === 'rack' ? rackNow() : allCues(), cueSpec.id, name === 'office' ? officeData() : name === 'rack' ? rackInfoNow() : name === 'mixer' ? { radio } : name === 'magazine' ? room.rssItems : name === 'chair' ? (venue === 'league' ? null : { world: room.worldItems, news: room.newsItems, rss: room.rssItems }) : room.newsItems);
 		if (name === 'rack' && venue !== 'league') {
 			// herňa F2: vľavo panel s kriedami z poličky nad stojanom
 			chalkZoom = false;

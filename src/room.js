@@ -12,7 +12,7 @@ import { lemonInGlass } from './lemon.js';
 import { sansevieria, cactus } from './plants.js';
 import { CUES, buildCueMesh } from './cues.js';
 import { CHALKS } from './chalks.js';
-import { buildNewspaper, buildMagazine } from './newspaper.js';
+import { buildNewspaper, buildMagazine, buildSnookerPaper } from './newspaper.js';
 
 export const ROOM = {
 	x: 5, // polovica dĺžky miestnosti (10 m)
@@ -1356,6 +1356,15 @@ export function buildRoomShell(scene, quality, opts = {}) {
 	magMesh.position.set(MG.x, CT.top + 0.003, MG.z);
 	magMesh.receiveShadow = true;
 	scene.add(magMesh);
+	// 0.76.0: navrchu športové noviny so svetovým snookerom (snooker.org), cez okraj novín aj časopisu
+	const spPaper = buildSnookerPaper();
+	const SPW = { x: CT.x - 0.08, z: CT.z + 0.01, w: 0.27, h: 0.37 };
+	const spMesh = new THREE.Mesh(new THREE.PlaneGeometry(SPW.w, SPW.h), new THREE.MeshStandardMaterial({ map: spPaper.texture, roughness: 0.9 }));
+	spMesh.rotation.order = 'YXZ';
+	spMesh.rotation.set(-Math.PI / 2, 0.05, 0);
+	spMesh.position.set(SPW.x, CT.top + 0.005, SPW.z);
+	spMesh.receiveShadow = true;
+	scene.add(spMesh);
 
 	// Obrazy na prednej stene
 	// vľavo (z pohľadu od stola, x = 2,8) zatmenie Slnka, vpravo (x = -2,8) zatmenie Mesiaca; Ctrl a klik ich priblíži
@@ -1816,6 +1825,11 @@ export function buildRoomShell(scene, quality, opts = {}) {
 		/** Svetový snooker zo servera (snooker.org): { on, event, live, next } alebo null. */
 		setWorld(d) {
 			tvWorld = d && d.on ? { event: d.event || null, live: d.live || [], res: d.res || [], next: d.next || [], on: true } : null;
+			spPaper.draw(tvWorld);
+		},
+		/** 0.76.0: svetový snooker pre zoznam v kresle (alebo null). */
+		get worldItems() {
+			return tvWorld;
 		},
 		// 0.32.1: kriedová tabuľa Úspechy pri bare (Ctrl a klik)
 		achBoard: { pos: new THREE.Vector3(-RX + 1.6, ACHB.y, ACHB.z), look: new THREE.Vector3(-RX, ACHB.y, ACHB.z) },

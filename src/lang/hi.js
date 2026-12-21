@@ -1841,4 +1841,12 @@ export default {
 	'Údaje: snooker.org': 'डेटा: snooker.org',
 	'Zdroje a autori': 'स्रोत और श्रेय',
 	'Postavy: Microsoft Rocketbox (MIT). Zvieratá v Uličke (CC BY 4.0): zebu – Mily, pes Shiba Inu – quander, vrana – Alexei Ostapenko (Sketchfab). Svetový snooker na obrazovke: údaje snooker.org.': 'पात्र: Microsoft Rocketbox (MIT)। गली के जानवर (CC BY 4.0): ज़ेबू – Mily, शीबा इनु कुत्ता – quander, कौआ – Alexei Ostapenko (Sketchfab)। स्क्रीन पर विश्व स्नूकर: डेटा snooker.org से।',
+	'zajtra': 'कल (आने वाला)',
+	'zo sveta': 'दुनिया से',
+	'Výsledky profesionálneho snookeru · údaje: snooker.org': 'पेशेवर स्नूकर के नतीजे · डेटा: snooker.org',
+	'Údaje sa načítavajú…': 'डेटा लोड हो रहा है…',
+	'Dnes sa nehrá žiadny turnaj.': 'आज कोई टूर्नामेंट नहीं खेला जा रहा।',
+	'Turnaj': 'टूर्नामेंट',
+	'Výsledok': 'नतीजा',
+	'Najbližšie': 'अगला',
 };

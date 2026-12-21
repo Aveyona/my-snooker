@@ -1859,4 +1859,12 @@ export default {
 	'Údaje: snooker.org': 'Data: snooker.org',
 	'Zdroje a autori': 'Sources and credits',
 	'Postavy: Microsoft Rocketbox (MIT). Zvieratá v Uličke (CC BY 4.0): zebu – Mily, pes Shiba Inu – quander, vrana – Alexei Ostapenko (Sketchfab). Svetový snooker na obrazovke: údaje snooker.org.': 'Characters: Microsoft Rocketbox (MIT). Animals in the Alley (CC BY 4.0): zebu – Mily, Shiba Inu dog – quander, crow – Alexei Ostapenko (Sketchfab). World snooker on the screen: data from snooker.org.',
+	'zajtra': 'tomorrow',
+	'zo sveta': 'world news',
+	'Výsledky profesionálneho snookeru · údaje: snooker.org': 'Professional snooker results · data: snooker.org',
+	'Údaje sa načítavajú…': 'Loading data…',
+	'Dnes sa nehrá žiadny turnaj.': 'No tournament is being played today.',
+	'Turnaj': 'Tournament',
+	'Výsledok': 'Result',
+	'Najbližšie': 'Next',
 };

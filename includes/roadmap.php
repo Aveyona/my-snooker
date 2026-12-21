@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.76.0', '21. 12. 2026', 'Herňa: na stolíku pri kreslách nové športové noviny SNOOKER zo sveta (navrchu) so svetovým snookerom zo snooker.org – turnaj, živé zápasy, výsledky a najbližšie zápasy; obnovujú sa samy. V kresle (F7) je svetový snooker úplne navrchu v zozname správ.' ),
 		array( '0.75.3', '21. 12. 2026', 'Televízor – svetový snooker: namiesto mien hráčov boli otázniky. Zoznam profesionálov zo snooker.org sa sťahuje so sezónou (t=10&st=p&s=…); chýbajúce mená sa dopĺňajú po jednom.' ),
 		array( '0.75.2', '21. 12. 2026', 'Ulička: vrany sedia na drôtoch krížom cez uličku (nižšie drôty okolo stola), natočené naprieč drôtom; poskakujú, otáčajú sa, prechádzajú po drôte a preletujú na iné drôty. Predtým viseli pred štítom čajovne.' ),
 		array( '0.75.1', '21. 12. 2026', 'Ulička: zebu stojí v strede uličky (za kvetinárstvom) hlavou k stolu, prežúva, obzerá sa a občas sa nakloní a žerie; chodci ju obchádzajú.' ),

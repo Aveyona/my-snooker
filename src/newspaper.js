@@ -283,3 +283,137 @@ export function buildMagazine(rss, site) {
 	tex.needsUpdate = true;
 	return { texture: tex, items };
 }
+
+/**
+ * 0.76.0: športové noviny so svetovým snookerom (údaje zo snooker.org cez server, ako televízor v herni).
+ * Ležia navrchu na stolíku; prekreslia sa, keď prídu nové údaje (draw). Ružový papier ako športové denníky.
+ */
+export function buildSnookerPaper() {
+	const SW = 1024;
+	const SH = 1400;
+	const c = document.createElement('canvas');
+	c.width = SW;
+	c.height = SH;
+	const g = c.getContext('2d');
+	const tex = new THREE.CanvasTexture(c);
+	tex.colorSpace = THREE.SRGBColorSpace;
+	tex.anisotropy = 8;
+	const serif = 'Georgia, "Times New Roman", serif';
+	const sans = 'Arial, Helvetica, sans-serif';
+	const ink = '#231a18';
+	const green = '#0d5a2c';
+	let last = '';
+	const hm = (t) => {
+		const d = new Date(t * 1000);
+		return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+	};
+	const day = (t) => {
+		const d = new Date(t * 1000);
+		const n = new Date();
+		const k = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+		const diff = Math.round((k(d) - k(n)) / 86400000);
+		return diff === 0 ? _t('dnes') : diff === -1 ? _t('včera') : diff === 1 ? _t('zajtra') : `${d.getDate()}. ${d.getMonth() + 1}.`;
+	};
+	const cut = (t, w) => {
+		t = String(t || '?');
+		while (t.length > 2 && g.measureText(t).width > w) {
+			t = t.slice(0, -2) + '…';
+		}
+		return t;
+	};
+	const draw = (w) => {
+		const key = JSON.stringify(w || null);
+		if (key === last) {
+			return;
+		}
+		last = key;
+		// papier
+		g.fillStyle = '#f2d3cf';
+		g.fillRect(0, 0, SW, SH);
+		g.fillStyle = 'rgba(120,60,50,0.05)';
+		for (let i = 0; i < 1600; i++) {
+			g.fillRect(Math.random() * SW, Math.random() * SH, 2, 2);
+		}
+		// hlavička
+		g.fillStyle = green;
+		g.fillRect(0, 0, SW, 190);
+		g.fillStyle = '#fff';
+		g.font = `900 112px ${sans}`;
+		g.fillText('SNOOKER', 44, 128);
+		g.fillStyle = '#ffd34d';
+		g.font = `italic bold 44px ${serif}`;
+		g.fillText(_t('zo sveta'), 640, 126);
+		const today = new Date();
+		g.fillStyle = '#d8f0df';
+		g.font = `26px ${sans}`;
+		g.textAlign = 'right';
+		g.fillText(`${today.getDate()}. ${today.getMonth() + 1}. ${today.getFullYear()}`, SW - 44, 50);
+		g.textAlign = 'left';
+		g.fillText(_t('Výsledky profesionálneho snookeru · údaje: snooker.org'), 46, 172);
+		let y = 250;
+		if (!w || !w.on) {
+			g.fillStyle = ink;
+			g.font = `bold 48px ${serif}`;
+			g.fillText(_t('Údaje sa načítavajú…'), 50, 320);
+			tex.needsUpdate = true;
+			return;
+		}
+		if (w.event && w.event.name) {
+			g.fillStyle = ink;
+			g.font = `bold 62px ${serif}`;
+			y = wrap(g, w.event.name, 46, y + 20, SW - 92, 68, 2);
+			g.fillStyle = '#6b4a44';
+			g.font = `italic 32px ${serif}`;
+			g.fillText([w.event.city, w.event.land].filter(Boolean).join(', '), 48, y);
+			y += 30;
+		}
+		const sec = (title, col, list, kind) => {
+			if (!list || !list.length || y > SH - 160) {
+				return;
+			}
+			y += 26;
+			g.fillStyle = col;
+			g.fillRect(44, y, SW - 88, 54);
+			g.fillStyle = '#fff';
+			g.font = `bold 34px ${sans}`;
+			g.fillText(title, 62, y + 39);
+			y += 100;
+			list.slice(0, kind === 'res' ? 8 : 5).forEach((m) => {
+				if (y > SH - 50) {
+					return;
+				}
+				g.font = `${m.w === 1 ? 'bold ' : ''}34px ${serif}`;
+				g.fillStyle = ink;
+				g.textAlign = 'right';
+				g.fillText(cut(m.p1, 360), 452, y);
+				g.textAlign = 'left';
+				g.font = `${m.w === 2 ? 'bold ' : ''}34px ${serif}`;
+				g.fillText(cut(m.p2, 360), 572, y);
+				g.textAlign = 'center';
+				g.font = `bold 34px ${sans}`;
+				g.fillStyle = kind === 'live' ? '#c0201c' : kind === 'next' ? green : ink;
+				g.fillText(kind === 'next' ? (m.t ? hm(m.t) : '–') : `${m.s1}:${m.s2}`, 512, y);
+				g.textAlign = 'right';
+				g.font = `22px ${sans}`;
+				g.fillStyle = '#7a5a54';
+				const note = kind === 'live' ? (m.brk ? _t('prestávka') : '') : m.t ? day(m.t) : '';
+				g.fillText(note, SW - 44, y);
+				g.textAlign = 'left';
+				g.fillStyle = 'rgba(35,26,24,0.15)';
+				g.fillRect(44, y + 16, SW - 88, 2);
+				y += 58;
+			});
+		};
+		sec(_t('● NAŽIVO'), '#c0201c', w.live, 'live');
+		sec(_t('Výsledky'), ink, w.res, 'res');
+		sec(_t('Najbližšie zápasy'), green, w.next, 'next');
+		if (!(w.live || []).length && !(w.res || []).length && !(w.next || []).length) {
+			g.fillStyle = ink;
+			g.font = `40px ${serif}`;
+			g.fillText(_t('Dnes sa nehrá žiadny turnaj.'), 50, y + 60);
+		}
+		tex.needsUpdate = true;
+	};
+	draw(null);
+	return { texture: tex, draw };
+}

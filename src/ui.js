@@ -4173,6 +4173,32 @@ export class UI {
 				list.appendChild(head);
 				items.slice(0, 9).forEach((n) => list.appendChild(link(n)));
 			};
+			// 0.76.0: úplne navrchu svetový snooker zo snooker.org (ako noviny SNOOKER na stolíku)
+			const w = news.world;
+			if (w && w.on && ((w.live || []).length || (w.res || []).length || (w.next || []).length)) {
+				const head = h('div', 'mysn-news-head', `<b>${_t('Svetový snooker')}</b>`);
+				const src = h('a', 'mysn-btn mysn-primary', 'snooker.org');
+				src.href = 'https://www.snooker.org/';
+				src.target = '_blank';
+				src.rel = 'noopener';
+				head.appendChild(src);
+				list.appendChild(head);
+				if (w.event && w.event.name) {
+					list.appendChild(h('div', 'mysn-news-item', `<span>${esc(_t('Turnaj'))}</span>${esc(w.event.name + (w.event.city ? ', ' + w.event.city : ''))}`));
+				}
+				const hm = (t) => {
+					const d = new Date(t * 1000);
+					return `${d.getDate()}. ${d.getMonth() + 1}. ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+				};
+				const row = (lab, m, mid) => {
+					const b1 = m.w === 1 ? `<b>${esc(m.p1)}</b>` : esc(m.p1);
+					const b2 = m.w === 2 ? `<b>${esc(m.p2)}</b>` : esc(m.p2);
+					list.appendChild(h('div', 'mysn-news-item', `<span>${esc(lab)}</span>${b1} &nbsp;${esc(mid)}&nbsp; ${b2}`));
+				};
+				(w.live || []).slice(0, 4).forEach((m) => row(_t('● NAŽIVO') + (m.brk ? ' · ' + _t('prestávka') : ''), m, `${m.s1}:${m.s2}`));
+				(w.res || []).slice(0, 5).forEach((m) => row(_t('Výsledok') + (m.t ? ' · ' + hm(m.t) : ''), m, `${m.s1}:${m.s2}`));
+				(w.next || []).slice(0, 3).forEach((m) => row(_t('Najbližšie') + (m.t ? ' · ' + hm(m.t) : ''), m, '–'));
+			}
 			sec('HEDLAJNER', news.news, _t('Celé (C)'), 'reader');
 			sec(_t('Správy z RSS'), news.rss, _t('Celé (V)'), 'readerRss');
 			box.appendChild(list);
