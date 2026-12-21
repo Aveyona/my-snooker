@@ -1,0 +1,3 @@
+Animated Dog, Shiba Inu – autor quander (https://sketchfab.com/quander), zdroj https://sketchfab.com/3d-models/animated-dog-shiba-inu-9abfce885a834399b2c3ccaed51cd474
+Licencia: Creative Commons Attribution 4.0 (CC BY 4.0) – https://creativecommons.org/licenses/by/4.0/
+Úpravy: prevod do glTF s kompresiou meshopt, textúry WebP 1024 px (My Snooker 0.75.0).

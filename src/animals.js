@@ -7,6 +7,104 @@
  * Zvieratá sa ukazujú chodcom ako prekážky (vlastnosť f = skupina, ako stojaci ľudia).
  */
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { assetsBase } from './realPerson.js';
+
+/*
+ * 0.75.0: realistické modely zo Sketchfab (CC BY 4.0, autori v assets/models/…/LICENSE.txt a v Pomocníkovi):
+ * zebu (Mily), pes Shiba Inu (quander), vrana (Alexei Ostapenko). Kým sa model nenačíta (alebo ak sa nenačíta),
+ * ostáva jednoduché zviera z telies.
+ */
+const gltfCache = {};
+function loadModel(name) {
+	if (!gltfCache[name]) {
+		const base = assetsBase();
+		if (!base) {
+			return Promise.reject(new Error('assets'));
+		}
+		const l = new GLTFLoader();
+		l.setMeshoptDecoder(MeshoptDecoder);
+		gltfCache[name] = l.loadAsync(`${base.path}models/${name}/model.glb${base.q}`);
+	}
+	return gltfCache[name];
+}
+
+/** Nasadí model na zviera: veľkosť podľa dĺžky (m), zem pod nohami, jednoduché tvary sa skryjú. */
+function attachModel(a, gltf, length, clipPart = '', yaw = 0) {
+	const m = cloneSkinned(gltf.scene);
+	m.traverse((o) => {
+		if (o.isMesh) {
+			o.castShadow = true;
+			o.frustumCulled = false;
+		}
+	});
+	const holder = new THREE.Group();
+	holder.add(m);
+	const mixer = new THREE.AnimationMixer(m);
+	const acts = {};
+	for (const c of gltf.animations) {
+		acts[c.name] = mixer.clipAction(c);
+	}
+	const first = acts[Object.keys(acts).find((n) => n.includes(clipPart))] || Object.values(acts)[0]; // póza na meranie
+	if (first) {
+		first.play();
+		mixer.update(0);
+	}
+	m.updateMatrixWorld(true);
+	let box = new THREE.Box3().setFromObject(m, true);
+	const sz = box.getSize(new THREE.Vector3());
+	if (!isFinite(sz.x) || sz.length() < 1e-6) {
+		box = new THREE.Box3().setFromObject(m);
+		box.getSize(sz);
+	}
+	const sideways = sz.x > sz.z * 1.2;
+	const k = length / Math.max(sideways ? sz.x : sz.z, 1e-6);
+	m.scale.multiplyScalar(k);
+	m.updateMatrixWorld(true);
+	box = new THREE.Box3().setFromObject(m, true);
+	const c = box.getCenter(new THREE.Vector3());
+	m.position.x -= c.x;
+	m.position.z -= c.z;
+	m.position.y -= box.min.y;
+	holder.rotation.y = (sideways ? Math.PI / 2 : 0) + yaw;
+	for (const ch of [...a.f.children]) {
+		ch.visible = false; // jednoduché telo
+	}
+	a.f.add(holder);
+	a.model = { holder, mixer, acts, cur: null };
+	if (first) {
+		first.stop();
+	}
+}
+
+/** Plynulý prechod na animáciu (podľa časti názvu). */
+function playClip(a, part, { once = false, speed = 1, fade = 0.4 } = {}) {
+	const md = a.model;
+	if (!md) {
+		return null;
+	}
+	const name = Object.keys(md.acts).find((n) => n.includes(part));
+	if (!name) {
+		return null;
+	}
+	const act = md.acts[name];
+	if (md.cur === act) {
+		act.timeScale = speed;
+		return act;
+	}
+	act.reset();
+	act.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+	act.clampWhenFinished = once;
+	act.timeScale = speed;
+	act.play();
+	if (md.cur) {
+		md.cur.crossFadeTo(act, fade, false);
+	}
+	md.cur = act;
+	return act;
+}
 
 const std = (color, rough = 0.85) => new THREE.MeshStandardMaterial({ color, roughness: rough });
 
@@ -297,23 +395,51 @@ export function buildAnimals(root, FY, cfg) {
 		return { ...c, home: [x, y, z], hop: 0, peck: 0, t: 1 + i * 1.7, fly: null };
 	});
 
+	// realistické modely (načítajú sa na pozadí; dovtedy jednoduché zvieratá)
+	loadModel('zebu')
+		.then((g) => attachModel(cow, g, 2.0, '.001'))
+		.catch(() => {});
+	loadModel('dog')
+		.then((g) => {
+			attachModel(dog, g, 0.85, 'standing');
+			attachModel(sleeper, g, 0.85, 'standing');
+			sleeper.body.visible = false;
+			// pes s modelom nebehá (model nemá chôdzu): stojí pri pani puri, otočený k stolu
+			dog.f.position.set(cfg.dogSpot.x, dog.f.position.y, cfg.dogSpot.z);
+			dog.f.rotation.y = cfg.dogSpot.rot;
+		})
+		.catch(() => {});
+	loadModel('crow')
+		.then((g) => {
+			for (const c of crows) {
+				attachModel(c, g, 0.42, 'TakeOff');
+			}
+		})
+		.catch(() => {});
+
 	let snd = 6 + Math.random() * 10; // čas do ďalšieho zvuku zvieraťa
 	const update = (dt, cam, sound) => {
 		/* krava */
 		cow.t -= dt;
 		const sp = cow.spots[cow.i];
+		if (cow.model) {
+			// zebu: chôdza (.003), státie a obzeranie (.001/.002), pri smetiach sa nakláňa a žerie (.004)
+			playClip(cow, cow.state === 'walk' ? '.003' : cow.state === 'down' ? '.004' : cow.idleClip || '.001', { speed: cow.state === 'walk' ? 0.9 : 1 });
+			cow.model.mixer.update(dt);
+		}
 		if (cow.state === 'walk') {
 			const d = stepTo(cow, sp.x, sp.z, 0.32, dt, cfg.obst, cfg.circles(), cfg.limZ);
 			cow.ph += dt * 3.2;
 			walkLegs(cow, cow.ph, 0.32);
 			cow.neck.rotation.x = 0.15 + Math.sin(cow.ph * 2) * 0.04; // hlava kýve pri chôdzi
 			if (d < 0.1 || cow.t < 0) {
+				cow.idleClip = Math.random() < 0.5 ? '.001' : '.002';
 				cow.state = sp.lie ? 'down' : 'stand';
 				cow.t = sp.lie ? 40 + Math.random() * 30 : 14 + Math.random() * 16;
 			}
 		} else {
 			walkLegs(cow, 0, 0);
-			if (cow.state === 'down') {
+			if (cow.state === 'down' && !cow.model) {
 				cow.lie = Math.min(1, cow.lie + dt * 0.5);
 			} else if (cow.state === 'up') {
 				cow.lie = Math.max(0, cow.lie - dt * 0.5);
@@ -338,7 +464,10 @@ export function buildAnimals(root, FY, cfg) {
 			cow.neck.rotation.y += (cow.look - cow.neck.rotation.y) * Math.min(1, dt * 1.5);
 			cow.neck.rotation.x += (0.15 + cow.lie * 0.1 - cow.neck.rotation.x) * Math.min(1, dt * 2);
 		}
-		// ležanie: trup klesne, nohy sa zložia
+		// ležanie (len jednoduchá krava; model pri smetiach žerie): trup klesne, nohy sa zložia
+		if (cow.model) {
+			cow.lie = 0;
+		}
 		cow.body.position.y = -cow.lie * 0.5;
 		if (cow.lie > 0) {
 			for (const l of cow.legs) {
@@ -348,9 +477,17 @@ export function buildAnimals(root, FY, cfg) {
 		}
 		cow.tail.rotation.z = Math.sin(performance.now() / 700) * 0.35 * (0.6 + Math.sin(performance.now() / 3100) * 0.4);
 
-		/* pes, čo pobieha */
+		/* pes, čo pobieha (model nemá chôdzu: stojí pri stánku, sadne si, otrasie sa) */
 		const p = dog.path[dog.i];
-		if (dog.state === 'walk') {
+		if (dog.model) {
+			dog.t -= dt;
+			if (dog.t < 0) {
+				dog.mode = ((dog.mode || 0) + 1) % 4;
+				dog.t = [12, 14, 6.4, 10][dog.mode];
+			}
+			playClip(dog, ['standing', 'sitting', 'shake', 'standing'][dog.mode || 0]);
+			dog.model.mixer.update(dt);
+		} else if (dog.state === 'walk') {
 			const d = stepTo(dog, p[0], p[1], 1.1, dt, cfg.obst, cfg.circles(), cfg.limZ);
 			dog.ph += dt * 11;
 			walkLegs(dog, dog.ph, 0.5);
@@ -372,7 +509,15 @@ export function buildAnimals(root, FY, cfg) {
 			}
 		}
 
-		/* spiaci pes: dýchanie, občas zdvihne hlavu */
+		/* spiaci pes: dýchanie, občas zdvihne hlavu (model: ľahne si na bok a ostane ležať) */
+		if (sleeper.model) {
+			// „play dead“: ľahne si na bok (asi v polovici klipu) a ostane ležať
+			const act = playClip(sleeper, 'play_dead', { once: true });
+			if (act && act.time >= 4.1) {
+				act.paused = true;
+			}
+			sleeper.model.mixer.update(dt);
+		}
 		sleeper.t += dt;
 		sleeper.body.scale.y = 1 + Math.sin(sleeper.t * 1.6) * 0.03;
 		const up = Math.max(0, Math.sin(sleeper.t * 0.07) - 0.85) * 6;
@@ -381,6 +526,13 @@ export function buildAnimals(root, FY, cfg) {
 		/* vrany: poskakujú, klujú, občas preletia */
 		for (const c of crows) {
 			c.t -= dt;
+			if (c.model) {
+				const act = playClip(c, 'TakeOff', { fade: 0.1 });
+				if (act) {
+					act.paused = !c.fly;
+				}
+				c.model.mixer.update(dt);
+			}
 			if (c.fly) {
 				c.fly.k += dt / c.fly.dur;
 				const k = Math.min(1, c.fly.k);
@@ -403,6 +555,9 @@ export function buildAnimals(root, FY, cfg) {
 			c.head.rotation.x = c.peck > 0 ? Math.sin(c.peck * Math.PI) * 0.9 : 0;
 			c.hop = Math.max(0, c.hop - dt * 4);
 			c.body.position.y = Math.sin(c.hop * Math.PI) * 0.05;
+			if (c.model) {
+				c.model.holder.position.y = c.body.position.y; // poskok aj modelu
+			}
 			if (c.t < 0) {
 				const r = Math.random();
 				if (r < 0.45) {

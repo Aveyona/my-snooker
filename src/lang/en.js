@@ -1857,4 +1857,6 @@ export default {
 	'včera': 'yesterday',
 	'prestávka': 'interval',
 	'Údaje: snooker.org': 'Data: snooker.org',
+	'Zdroje a autori': 'Sources and credits',
+	'Postavy: Microsoft Rocketbox (MIT). Zvieratá v Uličke (CC BY 4.0): zebu – Mily, pes Shiba Inu – quander, vrana – Alexei Ostapenko (Sketchfab). Svetový snooker na obrazovke: údaje snooker.org.': 'Characters: Microsoft Rocketbox (MIT). Animals in the Alley (CC BY 4.0): zebu – Mily, Shiba Inu dog – quander, crow – Alexei Ostapenko (Sketchfab). World snooker on the screen: data from snooker.org.',
 };

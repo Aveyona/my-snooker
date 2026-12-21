@@ -2114,6 +2114,7 @@ export function buildAlley(scene, quality) {
 		],
 		dog: [[-15, 1.5, 2], [-9.6, 0.3, 4], [-4.6, 2.6, 3], [-14.2, -1.6, 5]],
 		sleeper: { x: -15.2, z: -AZ + 0.55, rot: Math.PI / 2 },
+		dogSpot: { x: -9.6, z: -AZ + 1.35, rot: 0.6 },
 		crows: [
 			[2.7, FY + 2.68, -AZ + 0.6],
 			[3.5, FY + 2.68, -AZ + 0.55],

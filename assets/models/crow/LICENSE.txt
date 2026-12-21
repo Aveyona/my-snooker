@@ -1,0 +1,3 @@
+Crow – autor Alexei Ostapenko (https://sketchfab.com/alexanders823), zdroj https://sketchfab.com/3d-models/crow-d5a9b0df4da3493688b63ce42c8a83e2
+Licencia: Creative Commons Attribution 4.0 (CC BY 4.0) – https://creativecommons.org/licenses/by/4.0/
+Úpravy: prevod do glTF s kompresiou meshopt, textúry WebP 1024 px (My Snooker 0.75.0).
