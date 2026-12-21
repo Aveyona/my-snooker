@@ -1849,4 +1849,13 @@ export default {
 	'Turnaj': 'टूर्नामेंट',
 	'Výsledok': 'नतीजा',
 	'Najbližšie': 'अगला',
+	'rebríček o najlepšie skóre · mysnooker.in': 'सर्वश्रेष्ठ स्कोर लीडरबोर्ड · mysnooker.in',
+	'Rebríček sa načítava…': 'लीडरबोर्ड लोड हो रहा है…',
+	'{p} bodov': '{p} अंक',
+	'čas {t}': 'समय {t}',
+	'správy doma aj vo svete': 'देश और दुनिया की ख़बरें',
+	'chat · hry · hudba · videá': 'चैट · गेम · संगीत · वीडियो',
+	'všetko na jednom mieste': 'सब कुछ एक जगह',
+	'liga každý deň · hraj s priateľmi': 'रोज़ लीग · दोस्तों के साथ खेलें',
+	'3D snooker v prehliadači · zadarmo': 'ब्राउज़र में 3D स्नूकर · मुफ़्त',
 };

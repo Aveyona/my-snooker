@@ -165,7 +165,10 @@ export function start(root, config = {}) {
 		}
 		fetch(config.restUrl + 'world', { credentials: 'same-origin' })
 			.then((r) => (r.ok ? r.json() : null))
-			.then((d) => room.setWorld(d))
+			.then((d) => {
+				room.setWorld(d);
+				alley.setWorld(d); // 0.77.0 obrazovka v Uličke
+			})
 			.catch(() => null);
 	};
 	setTimeout(worldLoad, 4000);
@@ -5601,6 +5604,7 @@ export function start(root, config = {}) {
 		const data = d || (online ? await online.scores() : null);
 		if (data && data.top) {
 			room.setTrophies(data.top);
+			alley.setLeaders(data.top); // 0.77.0 veľký displej v Uličke
 		}
 		return data;
 	};

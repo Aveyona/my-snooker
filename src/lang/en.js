@@ -1867,4 +1867,13 @@ export default {
 	'Turnaj': 'Tournament',
 	'Výsledok': 'Result',
 	'Najbližšie': 'Next',
+	'rebríček o najlepšie skóre · mysnooker.in': 'best score leaderboard · mysnooker.in',
+	'Rebríček sa načítava…': 'Loading leaderboard…',
+	'{p} bodov': '{p} points',
+	'čas {t}': 'time {t}',
+	'správy doma aj vo svete': 'news from home and the world',
+	'chat · hry · hudba · videá': 'chat · games · music · videos',
+	'všetko na jednom mieste': 'everything in one place',
+	'liga každý deň · hraj s priateľmi': 'league every day · play with friends',
+	'3D snooker v prehliadači · zadarmo': '3D snooker in your browser · free',
 };

@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import { buildAnimals } from './animals.js';
+import { _t } from './i18n.js';
 import { buildFan, updateFans, buildReferee } from './fans.js';
 import { realFan, realWalker } from './realPerson.js';
 
@@ -1634,6 +1635,7 @@ export function buildAlley(scene, quality) {
 	 * z = 0 (lokálne), prízemie má skutočný otvor (obchodík, dielňa, byt) s miestnosťou vo vnútri.
 	 */
 	let seed = 0;
+	const doors = []; // 0.77.0: otvory v prízemí (nad niektoré prídu obrazovky)
 	const balcMat = new THREE.MeshStandardMaterial({ color: 0x8c8676, roughness: 0.9 });
 	const railMat = new THREE.MeshStandardMaterial({ color: 0x2b2b2b, metalness: 0.6, roughness: 0.5, transparent: true, opacity: 0.85 });
 	const sideMat = new THREE.MeshStandardMaterial({ color: 0x6d6257, roughness: 0.95 });
@@ -1720,6 +1722,7 @@ export function buildAlley(scene, quality) {
 			const top = new THREE.Mesh(new THREE.BoxGeometry(ow, 0.07, 0.08), frameMat);
 			top.position.set(ox, oh - 0.035, 0.01);
 			grp.add(top);
+			doors.push({ grp, ox, oh, ow, along, at });
 			const step = new THREE.Mesh(new THREE.BoxGeometry(ow + 0.25, 0.12, 0.32), stepMat);
 			step.position.set(ox, 0.06, 0.14);
 			step.receiveShadow = true;
@@ -1819,6 +1822,7 @@ export function buildAlley(scene, quality) {
 	row('z', -AZ - CL, AZ + CL, AX + CW, -1, [{ x0: -3, x1: 3, deco: graffiti }]); // domy oproti
 	row('z', AZ, AZ + CL, AX, 1); // roh vľavo
 	row('z', -AZ - CL, -AZ, AX, 1); // roh vpravo
+	const screens = buildScreens(root, doors);
 	const g3t = gt.clone();
 	g3t.repeat.set(0.35, 9); // rovnaká mierka ako v hlavnej uličke (textúra je 4 : 1)
 	g3t.needsUpdate = true;
@@ -2178,6 +2182,9 @@ export function buildAlley(scene, quality) {
 	// jemné blikanie žiaroviek
 	let t0 = 0;
 	const update = (dt, cueBall) => {
+		if (root.visible) {
+			screens.tick(dt);
+		}
 		if (!root.visible) {
 			return;
 		}
@@ -2207,5 +2214,235 @@ export function buildAlley(scene, quality) {
 	const setSound = (fn) => {
 		animalSound = fn;
 	};
-	return { root, update, setPeople, setSound, bulbs, limits: { z: AZ - 0.05, solids: [shop] } };
+	return { root, update, setPeople, setSound, setLeaders: screens.setLeaders, setWorld: screens.setWorld, bulbs, limits: { z: AZ - 0.05, solids: [shop] } };
+}
+
+/*
+ * 0.77.0: obrazovky v Uličke. Veľký LED displej na konci uličky (najlepší hráči z rebríčka o skóre, preblikávajú
+ * jeden po druhom) a menšie obrazovky nad vchodmi: reklama hedlajner.sk, reklama mysnooker.in, zápasy zo snooker.org.
+ */
+function buildScreens(root, doors) {
+	const list = [];
+	let leaders = [];
+	let world = null;
+	let t = 0;
+	const fmt = (s) => {
+		s = Math.max(0, Math.round(s || 0));
+		return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+	};
+	const txt = (g, s, x, y, size, col, weight = 700, align = 'center', font = 'Arial, Helvetica, sans-serif') => {
+		g.font = `${weight} ${size}px ${font}`;
+		g.textAlign = align;
+		g.textBaseline = 'middle';
+		g.fillStyle = col;
+		g.fillText(s, x, y);
+	};
+	const cut = (g, s, w) => {
+		s = String(s || '');
+		while (s.length > 2 && g.measureText(s).width > w) {
+			s = s.slice(0, -2) + '…';
+		}
+		return s;
+	};
+	const ball = (g, x, y, r, col) => {
+		const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+		gr.addColorStop(0, '#fff');
+		gr.addColorStop(0.25, col);
+		gr.addColorStop(1, '#000');
+		g.fillStyle = gr;
+		g.beginPath();
+		g.arc(x, y, r, 0, Math.PI * 2);
+		g.fill();
+	};
+	// LED mriežka cez obraz (vyzerá ako displej)
+	const led = (g, w, h, step) => {
+		g.fillStyle = 'rgba(0,0,0,0.28)';
+		for (let x = 0; x < w; x += step) {
+			g.fillRect(x, 0, 1.5, h);
+		}
+		for (let y = 0; y < h; y += step) {
+			g.fillRect(0, y, w, 1.5);
+		}
+	};
+	/** Obrazovka: rám + svietiaca plocha; draw(g, w, h, t) sa volá každých `every` sekúnd. */
+	const screen = (parent, w, h, pw, ph, draw, every = 1) => {
+		const c = document.createElement('canvas');
+		c.width = pw;
+		c.height = ph;
+		const tex = new THREE.CanvasTexture(c);
+		tex.colorSpace = THREE.SRGBColorSpace;
+		tex.anisotropy = 4;
+		const grp = new THREE.Group();
+		const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.1), new THREE.MeshStandardMaterial({ color: 0x15171a, metalness: 0.6, roughness: 0.45 }));
+		frame.position.z = -0.05;
+		const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+		face.position.z = 0.002;
+		grp.add(frame, face);
+		parent.add(grp);
+		const s = { grp, c, tex, draw, every, next: 0 };
+		list.push(s);
+		return s;
+	};
+
+	// --- veľký displej na konci uličky (dom oproti na −x, pozerá na +x), na konzolách nad balkónmi
+	const big = screen(
+		root,
+		5.2,
+		2.9,
+		1536,
+		856,
+		(g, w, h, tt) => {
+			const bg = g.createLinearGradient(0, 0, 0, h);
+			bg.addColorStop(0, '#071a33');
+			bg.addColorStop(1, '#02060d');
+			g.fillStyle = bg;
+			g.fillRect(0, 0, w, h);
+			txt(g, _t('NAJLEPŠÍ HRÁČI'), w / 2, 78, 84, '#ffd34d', 900);
+			txt(g, _t('rebríček o najlepšie skóre · mysnooker.in'), w / 2, 140, 34, '#9fc3ff', 600);
+			const rows = leaders.slice(0, 10);
+			if (!rows.length) {
+				txt(g, _t('Rebríček sa načítava…'), w / 2, h / 2, 56, '#fff', 700);
+				led(g, w, h, 6);
+				return;
+			}
+			// jeden hráč veľký (preblikáva dookola), vpravo zoznam
+			const k = Math.floor(tt / 3) % rows.length;
+			const p = rows[k];
+			const blink = Math.floor(tt * 2) % 2 === 0;
+			const medal = ['#ffd34d', '#d7dce2', '#d08a4a'][k] || '#7fd6ff';
+			g.strokeStyle = blink ? medal : 'rgba(255,255,255,0.25)';
+			g.lineWidth = 10;
+			g.strokeRect(50, 190, 760, 600);
+			txt(g, `${k + 1}.`, 430, 330, 190, medal, 900);
+			g.font = '900 86px Arial, Helvetica, sans-serif';
+			txt(g, cut(g, p.user && p.user.name, 700), 430, 520, 86, '#fff', 900);
+			txt(g, _t('{p} bodov', { p: p.points }), 430, 630, 64, '#7CFC8A', 800);
+			txt(g, _t('čas {t}', { t: fmt(p.seconds) }), 430, 715, 48, '#cfe0ff', 600);
+			rows.forEach((r, i) => {
+				const y = 225 + i * 58;
+				const on = i === k;
+				if (on) {
+					g.fillStyle = blink ? 'rgba(255,211,77,0.35)' : 'rgba(255,211,77,0.15)';
+					g.fillRect(860, y - 26, 630, 52);
+				}
+				g.font = '700 38px Arial, Helvetica, sans-serif';
+				txt(g, `${i + 1}.`, 900, y, 38, on ? '#ffd34d' : '#9fc3ff', 800, 'left');
+				txt(g, cut(g, r.user && r.user.name, 370), 970, y, 38, '#fff', on ? 800 : 600, 'left');
+				txt(g, String(r.points), 1470, y, 38, '#7CFC8A', 800, 'right');
+			});
+			led(g, w, h, 6);
+		},
+		0.25
+	);
+	big.grp.rotation.y = Math.PI / 2;
+	big.grp.position.set(-AX - CW + 1.05, FY + 6.1, 0);
+	for (const z of [-1.8, 1.8]) {
+		const arm = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.08), new THREE.MeshStandardMaterial({ color: 0x2a2c30, metalness: 0.7, roughness: 0.4 }));
+		arm.position.set(-AX - CW + 0.5, FY + 6.1 + 1.0, z);
+		root.add(arm);
+		const arm2 = arm.clone();
+		arm2.position.y = FY + 6.1 - 1.0;
+		root.add(arm2);
+	}
+
+	// --- obrazovky nad vchodmi: tri najbližšie k stolu (každá iná), striedavo na oboch stranách
+	const ads = [
+		// reklama hedlajner.sk
+		(g, w, h, tt) => {
+			const bg = g.createLinearGradient(0, 0, w, h);
+			bg.addColorStop(0, '#b3121b');
+			bg.addColorStop(1, '#3a0508');
+			g.fillStyle = bg;
+			g.fillRect(0, 0, w, h);
+			const ph = Math.floor(tt / 4) % 3;
+			txt(g, 'HEDLAJNER', w / 2, 120, 118, '#fff', 900, 'center', 'Georgia, "Times New Roman", serif');
+			const lines = [_t('správy doma aj vo svete'), _t('chat · hry · hudba · videá'), _t('všetko na jednom mieste')];
+			txt(g, lines[ph], w / 2, 225, 52, '#ffe2a8', 700);
+			const pulse = 0.6 + 0.4 * Math.abs(Math.sin(tt * 2));
+			txt(g, 'hedlajner.sk', w / 2, 320, 72, `rgba(255,211,77,${pulse})`, 900);
+			led(g, w, h, 5);
+		},
+		// reklama mysnooker.in
+		(g, w, h, tt) => {
+			const bg = g.createLinearGradient(0, 0, 0, h);
+			bg.addColorStop(0, '#0b4d24');
+			bg.addColorStop(1, '#042010');
+			g.fillStyle = bg;
+			g.fillRect(0, 0, w, h);
+			const cols = ['#d81e1e', '#f2d21b', '#1f9e3f', '#7a4a22', '#1f4fd8', '#ff8fb0', '#111'];
+			const off = (tt * 120) % 110;
+			for (let i = -1; i < 9; i++) {
+				ball(g, i * 110 + off, 330, 26, cols[(i + 10) % 7]);
+			}
+			txt(g, 'My Snooker', w / 2, 110, 110, '#ffd34d', 900);
+			txt(g, Math.floor(tt / 4) % 2 ? _t('liga každý deň · hraj s priateľmi') : _t('3D snooker v prehliadači · zadarmo'), w / 2, 200, 44, '#e8fbe9', 700);
+			txt(g, 'mysnooker.in', w / 2, 262, 54, '#fff', 900);
+			led(g, w, h, 5);
+		},
+		// zápasy zo snooker.org
+		(g, w, h, tt) => {
+			g.fillStyle = '#0b1220';
+			g.fillRect(0, 0, w, h);
+			txt(g, _t('Svetový snooker'), w / 2, 50, 50, '#ffd34d', 900);
+			const kinds = ['live', 'res', 'next'].filter((k) => world && world[k] && world[k].length);
+			if (!kinds.length) {
+				txt(g, _t('Dnes sa nehrá žiadny turnaj.'), w / 2, h / 2, 40, '#fff', 600);
+			} else {
+				const kind = kinds[Math.floor(tt / 7) % kinds.length];
+				const head = { live: [_t('● NAŽIVO'), '#ff5a5a'], res: [_t('Výsledky'), '#7CFC8A'], next: [_t('Najbližšie zápasy'), '#7fb6ff'] }[kind];
+				txt(g, head[0], w / 2, 102, 36, head[1], 800);
+				world[kind].slice(0, 4).forEach((m, i) => {
+					const y = 160 + i * 52;
+					g.font = '700 32px Arial, Helvetica, sans-serif';
+					txt(g, cut(g, m.p1, 330), w / 2 - 80, y, 32, m.w === 1 ? '#ffd34d' : '#fff', m.w === 1 ? 800 : 600, 'right');
+					g.font = '700 32px Arial, Helvetica, sans-serif';
+					txt(g, cut(g, m.p2, 330), w / 2 + 80, y, 32, m.w === 2 ? '#ffd34d' : '#fff', m.w === 2 ? 800 : 600, 'left');
+					let mid = `${m.s1}:${m.s2}`;
+					if (kind === 'next') {
+						const d = new Date(m.t * 1000);
+						mid = m.t ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : '–';
+					}
+					txt(g, mid, w / 2, y, 34, kind === 'live' ? '#ffd34d' : '#cfe0ff', 900);
+				});
+			}
+			txt(g, _t('Údaje: snooker.org'), w / 2, h - 26, 24, '#9fb0c6', 700);
+			led(g, w, h, 5);
+		},
+	];
+	root.updateMatrixWorld(true);
+	const pos = (d) => d.grp.localToWorld(new THREE.Vector3(d.ox, 0, 0));
+	const cand = doors.filter((d) => d.along === 'x' && Math.abs(d.at) < AZ + 0.1).map((d) => ({ d, p: pos(d) })).filter((o) => Math.abs(o.p.x) > 2 && Math.abs(o.p.x) < 13);
+	cand.sort((a, b) => Math.abs(a.p.x) - Math.abs(b.p.x));
+	const pick = [];
+	for (const o of cand) {
+		// rôzne strany a nie príliš blízko seba
+		if (pick.length < 3 && !pick.some((q) => Math.abs(q.p.x - o.p.x) < 3 && Math.sign(q.p.z) === Math.sign(o.p.z))) {
+			pick.push(o);
+		}
+	}
+	pick.forEach((o, i) => {
+		const { d } = o;
+		const w = Math.min(1.7, Math.max(1.3, d.ow + 0.3));
+		const s = screen(d.grp, w, w * 0.47, 832, 392, ads[i], 0.25);
+		s.grp.position.set(d.ox, d.oh + 0.12 + (w * 0.47) / 2, 0.14);
+	});
+
+	return {
+		tick(dt) {
+			t += dt;
+			for (const s of list) {
+				if (t >= s.next) {
+					s.next = t + s.every;
+					s.draw(s.c.getContext('2d'), s.c.width, s.c.height, t);
+					s.tex.needsUpdate = true;
+				}
+			}
+		},
+		setLeaders(top) {
+			leaders = Array.isArray(top) ? top : [];
+		},
+		setWorld(d) {
+			world = d && d.on ? d : null;
+		},
+	};
 }
