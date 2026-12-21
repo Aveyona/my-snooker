@@ -1876,4 +1876,7 @@ export default {
 	'všetko na jednom mieste': 'everything in one place',
 	'liga každý deň · hraj s priateľmi': 'league every day · play with friends',
 	'3D snooker v prehliadači · zadarmo': '3D snooker in your browser · free',
+	'Prekážky v Uličke · 21 kôl na čas': 'Obstacles in the Alley · 21 rounds against the clock',
+	'Zatiaľ nikto nehral': 'Nobody has played yet',
+	'Buď prvý na tabuli!': 'Be the first on the board!',
 };

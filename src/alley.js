@@ -1899,8 +1899,21 @@ export function buildAlley(scene, quality) {
 		return pts;
 	};
 	const bulbs = [];
+	// 0.77.1 (Robo): káble a žiarovky nesmú zakrývať veľký displej na konci uličky – voľný „koridor“ pohľadu
+	// od stola (oko ~ x 2, výška 1,6 m) k displeju (x −21,55, výška 6,1 m, 5,2 × 2,9 m) s rezervou
+	const blocks = (pts) =>
+		pts.some((p) => {
+			if (p.x > 0.5 || p.x < -AX - CW + 1) {
+				return false;
+			}
+			const t = (2 - p.x) / 23.55;
+			return Math.abs(p.y - (FY + 1.6 + 4.5 * t)) < 0.35 + 2.05 * t && Math.abs(p.z) < 0.35 + 3.2 * t;
+		});
 	const string = (a, b, drop, k) => {
 		const pts = sag(a, b, drop);
+		if (blocks(pts)) {
+			return;
+		}
 		root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat));
 		for (let i = 2; i < pts.length - 1; i += 2) {
 			const m = new THREE.Mesh(bulbGeo, bulbMats[(i + k) % bulbMats.length]);
@@ -1938,6 +1951,9 @@ export function buildAlley(scene, quality) {
 	for (let k = 0; k < 90; k++) {
 		const x0 = -AX - CW + rnd() * (2 * AX + CW);
 		const pts = sag(V(x0, FY + 3.4 + rnd() * 6, -AZ + 0.05), V(x0 + (rnd() - 0.5) * 7, FY + 3.4 + rnd() * 6, AZ - 0.05), 0.2 + rnd() * 1.4, 14);
+		if (k % 3 === 0 || blocks(pts)) {
+			continue; // 0.77.1: tretina káblov preč a nič pred displejom
+		}
 		pushLine(pts);
 		// 0.75.2: nižšie drôty pri stole – miesta, kde sedia vrany (body na drôte a jeho smer)
 		const mid = pts[7];
@@ -2010,7 +2026,10 @@ export function buildAlley(scene, quality) {
 			const side = rnd() < 0.5 ? -1 : 1;
 			const tz = Math.abs(pz) > AZ + 0.5 ? pz + (rnd() - 0.5) * 12 : side * (AZ - 0.05);
 			const tx = Math.abs(pz) > AZ + 0.5 ? px + (px > 0 ? -CW + 0.1 : CW - 0.1) * (rnd() < 0.5 ? 1 : 0.02) : px + (rnd() - 0.5) * 16;
-			pushLine(sag(top, V(tx, FY + 3 + rnd() * 5, tz), 0.2 + rnd() * 1.2, 12));
+			const cp = sag(top, V(tx, FY + 3 + rnd() * 5, tz), 0.2 + rnd() * 1.2, 12);
+			if (k % 3 !== 0 && !blocks(cp)) {
+				pushLine(cp);
+			}
 		}
 		// zvislé káble po stĺpe dole k elektromeru
 		for (let i = 0; i < 4; i++) {
@@ -2027,7 +2046,9 @@ export function buildAlley(scene, quality) {
 		const x0 = -6 + rnd() * 12;
 		const pts = sag(V(x0, FY + 3.6 + rnd() * 2.5, -AZ + 0.05), V(x0 + (rnd() - 0.5) * 4, FY + 3.6 + rnd() * 2.5, AZ - 0.05), 0.4 + rnd() * 0.9, 20);
 		const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.006 + rnd() * 0.01, 5), tubeMat);
-		root.add(tube);
+		if (!blocks(pts)) {
+			root.add(tube);
+		}
 	}
 
 	/*
@@ -2085,14 +2106,14 @@ export function buildAlley(scene, quality) {
 		root.add(m);
 	};
 	netTex.wrapS = netTex.wrapT = THREE.RepeatWrapping;
-	sheet(-14, -9, 5.6, netTex, 0.6, 1);
+	sheet(-14, -9, 7.4, netTex, 0.6, 1); // 0.77.1: vyššie, nad pohľadom na displej
 	sheet(-3.2, 2.6, 6.4, netTex, 0.5, 1);
 	sheet(7.5, 13, 5.2, netTex, 0.6, 1);
 	const tb = tarpTex('#3f6f9a');
 	tb.wrapS = tb.wrapT = THREE.RepeatWrapping;
 	const to = tarpTex('#b8742e');
 	to.wrapS = to.wrapT = THREE.RepeatWrapping;
-	sheet(-8.5, -6, 4.7, tb, 0.25, 0.95);
+	sheet(-8.5, -6, 5.5, tb, 0.25, 0.95);
 	sheet(4.5, 7, 4.9, to, 0.25, 0.95);
 
 	// lampa nad stolom: dve plechové tienidlá s holými žiarovkami na kábli
@@ -2298,10 +2319,14 @@ function buildScreens(root, doors) {
 			g.fillStyle = bg;
 			g.fillRect(0, 0, w, h);
 			txt(g, _t('NAJLEPŠÍ HRÁČI'), w / 2, 78, 84, '#ffd34d', 900);
-			txt(g, _t('rebríček o najlepšie skóre · mysnooker.in'), w / 2, 140, 34, '#9fc3ff', 600);
-			const rows = leaders.slice(0, 10);
+			txt(g, _t('Prekážky v Uličke · 21 kôl na čas'), w / 2, 140, 34, '#9fc3ff', 600);
+			// 0.77.1 (Robo): len prvých 5 z hry Prekážky; kým nikto nehral, výzva
+			const rows = leaders.slice(0, 5);
 			if (!rows.length) {
-				txt(g, _t('Rebríček sa načítava…'), w / 2, h / 2, 56, '#fff', 700);
+				const blink = Math.floor(tt * 1.5) % 2 === 0;
+				txt(g, _t('Zatiaľ nikto nehral'), w / 2, 400, 96, '#fff', 900);
+				txt(g, _t('Buď prvý na tabuli!'), w / 2, 540, 80, blink ? '#ffd34d' : '#7CFC8A', 900);
+				txt(g, 'mysnooker.in', w / 2, 720, 48, '#9fc3ff', 700);
 				led(g, w, h, 6);
 				return;
 			}
@@ -2319,16 +2344,16 @@ function buildScreens(root, doors) {
 			txt(g, _t('{p} bodov', { p: p.points }), 430, 630, 64, '#7CFC8A', 800);
 			txt(g, _t('čas {t}', { t: fmt(p.seconds) }), 430, 715, 48, '#cfe0ff', 600);
 			rows.forEach((r, i) => {
-				const y = 225 + i * 58;
+				const y = 260 + i * 112;
 				const on = i === k;
 				if (on) {
 					g.fillStyle = blink ? 'rgba(255,211,77,0.35)' : 'rgba(255,211,77,0.15)';
-					g.fillRect(860, y - 26, 630, 52);
+					g.fillRect(860, y - 44, 630, 88);
 				}
-				g.font = '700 38px Arial, Helvetica, sans-serif';
-				txt(g, `${i + 1}.`, 900, y, 38, on ? '#ffd34d' : '#9fc3ff', 800, 'left');
-				txt(g, cut(g, r.user && r.user.name, 370), 970, y, 38, '#fff', on ? 800 : 600, 'left');
-				txt(g, String(r.points), 1470, y, 38, '#7CFC8A', 800, 'right');
+				g.font = '700 54px Arial, Helvetica, sans-serif';
+				txt(g, `${i + 1}.`, 890, y, 54, on ? '#ffd34d' : '#9fc3ff', 800, 'left');
+				txt(g, cut(g, r.user && r.user.name, 380), 970, y, 54, '#fff', on ? 800 : 600, 'left');
+				txt(g, String(r.points), 1470, y, 54, '#7CFC8A', 800, 'right');
 			});
 			led(g, w, h, 6);
 		},

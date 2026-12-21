@@ -5604,7 +5604,6 @@ export function start(root, config = {}) {
 		const data = d || (online ? await online.scores() : null);
 		if (data && data.top) {
 			room.setTrophies(data.top);
-			alley.setLeaders(data.top); // 0.77.0 veľký displej v Uličke
 		}
 		return data;
 	};

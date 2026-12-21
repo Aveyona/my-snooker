@@ -1858,4 +1858,7 @@ export default {
 	'všetko na jednom mieste': 'सब कुछ एक जगह',
 	'liga každý deň · hraj s priateľmi': 'रोज़ लीग · दोस्तों के साथ खेलें',
 	'3D snooker v prehliadači · zadarmo': 'ब्राउज़र में 3D स्नूकर · मुफ़्त',
+	'Prekážky v Uličke · 21 kôl na čas': 'गली में बाधाएँ · समय के साथ 21 राउंड',
+	'Zatiaľ nikto nehral': 'अभी तक किसी ने नहीं खेला',
+	'Buď prvý na tabuli!': 'बोर्ड पर पहले बनें!',
 };

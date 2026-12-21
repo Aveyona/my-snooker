@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.77.1', '21. 12. 2026', 'Ulička: menej káblov a žiaroviek – pred veľkým displejom je voľný výhľad od stola (káble, šnúry žiaroviek a siete v ceste odstránené alebo vyššie). Displej ukazuje 5 najlepších z hry Prekážky; kým nikto nehral, výzva „Buď prvý na tabuli!“.' ),
 		array( '0.77.0', '21. 12. 2026', 'Ulička: veľký LED displej na konci uličky s najlepšími hráčmi rebríčka (preblikávajú jeden po druhom, vpravo top 10) a tri obrazovky nad vchodmi – reklama hedlajner.sk, reklama mysnooker.in a zápasy svetového snookeru zo snooker.org.' ),
 		array( '0.76.0', '21. 12. 2026', 'Herňa: na stolíku pri kreslách nové športové noviny SNOOKER zo sveta (navrchu) so svetovým snookerom zo snooker.org – turnaj, živé zápasy, výsledky a najbližšie zápasy; obnovujú sa samy. V kresle (F7) je svetový snooker úplne navrchu v zozname správ.' ),
 		array( '0.75.3', '21. 12. 2026', 'Televízor – svetový snooker: namiesto mien hráčov boli otázniky. Zoznam profesionálov zo snooker.org sa sťahuje so sezónou (t=10&st=p&s=…); chýbajúce mená sa dopĺňajú po jednom.' ),
