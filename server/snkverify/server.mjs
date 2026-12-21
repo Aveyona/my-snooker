@@ -294,9 +294,11 @@ export function simulate(b, s, m = null, j = null) {
 		if (!k || !num(m.cx) || !num(m.cz)) {
 			return { ok: false, error: 'Neplatný úder.' };
 		}
-		// 0.70.4: oprava mierenia – pri bežnom údere s falšou (tágo do 10°, bez skoku a šmyku) sa smer doladí tak,
+		// 0.70.4: oprava mierenia – pri bežnom údere s falšou (bez skoku a šmyku) sa smer doladí tak,
 		// aby biela napriek odklonu od tága a oblúku prišla tam, kam hráč mieril (k zameranej guli alebo mantinelu)
-		if (!k.miscue && !k.jump && k.elev < 10 && Math.abs(k.side) > 0.01 && Array.isArray(b) && b.length === 22) {
+		// 0.80.0 (Robo: falše sa nedali hrať): oprava platí pre každý uhol tága pod massé (45°) – predtým len do 10°,
+		// takže pri zdvihnutom tágu (pri mantineli, ponad guľu) išla biela s falšou o 5 až 30° mimo
+		if (!k.miscue && !k.jump && k.elev < 45 && Math.abs(k.side) > 0.01 && Array.isArray(b) && b.length === 22) {
 			const tmp = createRack();
 			restore(tmp, b.map((q, i) => ({ id: i, x: +q[0] || 0, z: +q[1] || 0, on: !!q[2] })));
 			tmp[0].on = true;
