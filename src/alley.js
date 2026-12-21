@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { buildAnimals } from './animals.js';
 import { _t } from './i18n.js';
-import { buildFan, updateFans, buildReferee } from './fans.js';
+import { buildFan, updateFans, reactFans, buildReferee } from './fans.js';
 import { realFan, realWalker } from './realPerson.js';
 
 const FY = -0.815; // zem (rovnako ako podlaha v herni)
@@ -2242,7 +2242,7 @@ export function buildAlley(scene, quality) {
 	const setSound = (fn) => {
 		animalSound = fn;
 	};
-	return { root, update, setPeople, setSound, setLeaders: screens.setLeaders, setWorld: screens.setWorld, bulbs, limits: { z: AZ - 0.05, solids: [shop] } };
+	return { root, update, setPeople, setSound, react: (kind, dur) => reactFans(people, kind, dur), setLeaders: screens.setLeaders, setWorld: screens.setWorld, bulbs, limits: { z: AZ - 0.05, solids: [shop] } };
 }
 
 /*

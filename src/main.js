@@ -6889,6 +6889,23 @@ export function start(root, config = {}) {
 	};
 	/** Smie publikum zahrať zvuk podľa nastavení (Potlesk, Reakcie publika)? */
 	const crowdOk = (slot) => (/^(applause|ovation)/.test(slot) ? CROWD.applause !== 'off' : /^(crowd-|laugh|cough)/.test(slot) ? CROWD.crowdFx !== false : true);
+	// 0.80.4 (Robo): keď hrá potlesk alebo ovácie, diváci v miestnosti tlieskajú, kým zvuk trvá
+	sound.onPlay = (slot, dur, delay) => {
+		if (!/^(applause|ovation)/.test(slot)) {
+			return;
+		}
+		const d = Math.min(14, Math.max(1.2, dur - 0.3));
+		setTimeout(() => {
+			if (venue === 'league') {
+				stadium.react('clap', d);
+				crowdLg.react('clap', d);
+			} else if (venue === 'alley') {
+				alley.react('clap', d);
+			} else {
+				crowdHome.react('clap', d);
+			}
+		}, delay * 1000);
+	};
 	const crowdPlay = (r) => {
 		const g = crowdGain();
 		if (!r || !g || !r.s) {
@@ -7228,10 +7245,11 @@ export function start(root, config = {}) {
 				} else if (e.type === 'pot') {
 					const pk = POCKETS[e.pocket];
 					sound.pot({ pos: pk ? { x: pk.x, y: R, z: pk.z } : null, corner: pk ? !!pk.corner : true, speed: e.speed });
-					if (venue === 'league' && game.balls[e.a] && game.balls[e.a].kind !== 'white') {
-						stadium.react('clap'); // diváci tlieskajú pri potopenej guli
+					// 0.80.4: diváci tlieskajú so zvukom potlesku (sound.onPlay); bez potlesku (vypnutý) aspoň krátko pri potopenej guli
+					if (CROWD.applause === 'off' && venue === 'league' && game.balls[e.a] && game.balls[e.a].kind !== 'white') {
+						stadium.react('clap');
 						crowdLg.react('clap');
-					} else if (venue !== 'league' && game.balls[e.a] && game.balls[e.a].kind !== 'white') {
+					} else if (CROWD.applause === 'off' && venue !== 'league' && game.balls[e.a] && game.balls[e.a].kind !== 'white') {
 						crowdHome.react('clap');
 					}
 				}

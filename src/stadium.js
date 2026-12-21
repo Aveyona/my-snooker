@@ -1253,8 +1253,8 @@ export function buildStadium(scene, quality, clock = 45) {
 			score: { pos: new THREE.Vector3(-(BX + 3.6) + 3.7, FY + 3.45, 0), look: new THREE.Vector3(-(BX + 3.6), FY + 3.6, 0) },
 		},
 		/** Reakcia divákov: 'clap' (potopená guľa), 'facepalm' (faul), 'stand' (veľká séria). */
-		react(kind) {
-			reactFans(fans, kind);
+		react(kind, dur = 0) {
+			reactFans(fans, kind, dur);
 		},
 		setScreen: drawScreen,
 		/** Počet skutočných divákov na dlhej strane +z a -z (rozhodca sa im vyhýba). */

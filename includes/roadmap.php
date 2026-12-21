@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.80.4', '21. 12. 2026', 'Diváci tlieskajú spolu so zvukom potlesku a ovácií – v herni, na štadióne (aj Rudo a online diváci) a v Uličke ľudia okolo stola – tak dlho, ako trvá nahrávka (nie všetci prestanú naraz). Predtým tlieskali len krátko pri potopenej guli, nezávisle od zvuku. Pri vypnutom potlesku ostáva krátke tlieskanie pri potopenej guli.' ),
 		array( '0.80.3', '21. 12. 2026', 'Žreb pred zápasom: kto do 15 s nevyberie kameň, papier alebo nožnice, prehrá žreb (súper si vyberie, kto rozbíja); keď nestihnú obaja, rozhodne náhoda. Hra to oznámi obom.' ),
 		array( '0.80.2', '21. 12. 2026', 'Žreb pred zápasom (kameň, papier, nožnice) rýchlejšie: na výber 15 s (predtým 40), víťaz žrebu má na rozhodnutie, kto rozbíja, 10 s (predtým 20), stav žrebu sa obnovuje každých 0,8 s (predtým 1,5 s).' ),
 		array( '0.80.1', '21. 12. 2026', 'Rudo: kto ho má v Nastaveniach vypnutého (Komentátor Rudo v lige), nepočuje ho ani vo vlastnom zápase. Pri žrebe sa voľba Ruda nastaví podľa Nastavení hráča – predtým mali obaja predvolene „zapnutý“, takže sa „zhodli“ a Rudo hral aj tomu, kto ho vypol. Zhoda hráčov naďalej platí pre divákov.' ),

@@ -435,6 +435,13 @@ export class Sound {
 		out.gain.value = (p.vol / 100) * (o.gain === undefined ? 1 : o.gain) * (1 - sens + sens * Math.pow(Math.max(0.03, vel), 1.2));
 		s.connect(lp).connect(hs).connect(out);
 		s.start(c.currentTime + (o.delay || 0));
+		if (this.onPlay) {
+			try {
+				this.onPlay(slot, s.buffer.duration / s.playbackRate.value, o.delay || 0); // 0.80.4: diváci tlieskajú so zvukom
+			} catch (e) {
+				// reakcia divákov nesmie pokaziť zvuk
+			}
+		}
 		return true;
 	}
 

@@ -100,11 +100,11 @@ export function nameTag(text) {
 
 const look = new THREE.Vector3();
 
-/** Reakcia: 'clap' (potopená guľa), 'facepalm' (faul), 'stand' (veľká séria). */
-export function reactFans(fans, kind) {
+/** Reakcia: 'clap' (potleskom), 'facepalm' (faul), 'stand' (veľká séria); dur = ako dlho (s), napr. dĺžka potlesku. */
+export function reactFans(fans, kind, dur = 0) {
 	fans.forEach((fan, i) => {
 		fan.act = kind === 'stand' && i % 3 !== 1 ? 'clap' : kind;
-		fan.t = kind === 'stand' ? 3.2 : 1.8;
+		fan.t = dur > 0 ? dur * (0.8 + ((i * 7) % 5) * 0.05) : kind === 'stand' ? 3.2 : 1.8; // nie všetci prestanú naraz
 	});
 }
 
@@ -205,8 +205,8 @@ export class Crowd {
 		this.set([], () => null, 0);
 	}
 
-	react(kind) {
-		reactFans(this.fans, kind);
+	react(kind, dur = 0) {
+		reactFans(this.fans, kind, dur);
 	}
 
 	update(dt, cueBall) {
