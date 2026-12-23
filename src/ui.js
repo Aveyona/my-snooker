@@ -1421,7 +1421,7 @@ export class UI {
 					? _t('<h3>Ako sa počítajú body</h3><ul>') +
 							li(_t('Štart'), _t('Vianočná sezóna: každý hráč začína s 0 bodmi.')) +
 							li(_t('Výhra'), _t('Každý hráč si pripíše toľko bodov, koľko nahral vo frame – víťaz aj porazený.')) +
-							li(_t('Vzdanie'), _t('Keď súper vzdá alebo stratí spojenie, víťaz dostane najmenej 30 bodov.')) +
+							li(_t('Vzdanie'), _t('Keď súper vzdá alebo stratí spojenie, víťaz dostane svoje nahraté body a k tomu 1 bod za každú guľu, ktorá ostala na stole.')) +
 							li(_t('Faul'), _t('Body za faul sa odpočítajú hráčovi, ktorý faulol (aj do mínusu). Súper za faul nedostane nič.')) +
 							li(_t('Poradie'), _t('Vyhráva, kto má na konci sezóny najviac bodov.')) +
 							li(_t('Sezóna'), _t('Krátka vianočná sezóna do 7. 1. 2027, potom začne bežná sezóna.')) +

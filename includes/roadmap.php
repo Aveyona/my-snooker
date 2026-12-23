@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.84.5', '23. 12. 2026', 'Vianočná sezóna: keď súper vzdá alebo stratí spojenie, víťaz dostane svoje nahraté body a k tomu 1 bod za každú guľu, ktorá ostala na stole (bez bielej). Posledný vzdaný zápas sezóny dostal tieto body spätne.' ),
 		array( '0.84.4', '23. 12. 2026', 'Vianočná sezóna: v tabuľkách sú aj hráči, ktorí už hrali, hoci majú 0 bodov (s výhrami a prehrami). ELO sa počíta ako v bežnej lige a ostáva aj po sezóne.' ),
 		array( '0.84.3', '23. 12. 2026', 'Vianočný turnaj: frame sa hrá do konca, aj keď súper potrebuje viac snookerov (rozhodca frame predčasne neukončí).' ),
 		array( '0.84.2', '23. 12. 2026', 'Divák: v hornom riadku je meno hráča na ťahu žltou. Časomiera u diváka podľa času zápasu (predtým počítala s 30 s).' ),

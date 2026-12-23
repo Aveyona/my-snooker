@@ -68,6 +68,47 @@ function mysn_xmas_info() {
 	);
 }
 
+/** 0.84.5: počet gúľ, ktoré ostali na stole (bez bielej); bez rozostavenia (pred prvým úderom) plná sada 21. */
+function mysn_balls_left( $m ) {
+	$st = ! empty( $m['state'] ) ? json_decode( (string) $m['state'], true ) : null;
+	if ( ! is_array( $st ) || empty( $st['balls'] ) || ! is_array( $st['balls'] ) ) {
+		return 21;
+	}
+	$n = 0;
+	foreach ( $st['balls'] as $b ) {
+		if ( is_array( $b ) && ! empty( $b['on'] ) && 'white' !== ( $b['kind'] ?? '' ) ) {
+			++$n;
+		}
+	}
+	return min( 21, $n );
+}
+
+/** 0.84.5 (Robo): posledný vzdaný zápas vianočnej sezóny dostane spätne aj body za gule na stole (raz). */
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'mysn_xmas_resign_fix1' ) || ! add_option( 'mysn_xmas_resign_fix1', time(), '', false ) ) {
+			return;
+		}
+		global $wpdb;
+		$s = mysn_season_current();
+		if ( 'gain' !== mysn_season_opts( (int) $s['id'] )['mode'] ) {
+			return;
+		}
+		$mt = mysn_table( 'matches' );
+		$m  = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $mt WHERE league = 1 AND status = 'finished' AND season_id = %d AND result IN ('resign','disconnect') AND winner > 0 AND delta > 0 ORDER BY updated DESC LIMIT 1", (int) $s['id'] ), ARRAY_A ); // phpcs:ignore
+		if ( ! $m ) {
+			update_option( 'mysn_xmas_resign_fix1', 'none', false );
+			return;
+		}
+		$n = mysn_balls_left( $m );
+		$wpdb->query( $wpdb->prepare( 'UPDATE ' . mysn_table( 'league' ) . ' SET points = points + %d WHERE season_id = %d AND user_id = %d', $n, (int) $s['id'], (int) $m['winner'] ) ); // phpcs:ignore
+		$wpdb->update( $mt, array( 'delta' => (int) $m['delta'] + $n ), array( 'id' => (int) $m['id'] ) );
+		update_option( 'mysn_xmas_resign_fix1', 'match ' . (int) $m['id'] . ' +' . $n, false );
+	},
+	30
+);
+
 /** Body na štarte sezóny podľa spôsobu počítania. */
 function mysn_season_start_points( $sid ) {
 	return 'gain' === mysn_season_opts( $sid )['mode'] ? 0 : MYSN_LEAGUE_START;
@@ -314,7 +355,11 @@ function mysn_league_apply( $m, $winner, $points, $resign = false, $best = array
 		$pts = max( $pts, MYSN_LEAGUE_RESIGN_MIN );
 	}
 	if ( 'gain' === mysn_season_opts( $sid )['mode'] ) {
-		// 0.81.0 vianočná sezóna: víťaz si pripíše, koľko nahral (pri vzdaní najmenej 30, inak aspoň 1), porazený nestráca
+		// 0.81.0 vianočná sezóna: víťaz si pripíše, koľko nahral (aspoň 1)
+		// 0.84.5 (Robo): pri vzdaní (aj odpojení) víťaz dostane nahraté body + počet gúľ na stole (každá za 1 bod)
+		if ( $resign ) {
+			$pts = max( 0, (int) $points ) + mysn_balls_left( $m );
+		}
 		$pts = max( MYSN_LEAGUE_SYMBOLIC, $pts );
 		$now = time();
 		$wi  = (int) $winner === (int) $m['p1'] ? 0 : 1;

@@ -1907,4 +1907,5 @@ export default {
 	'Ligová partia: obaja si pripíšu body, ktoré nahrali': 'League match: both players add the points they scored',
 	'Body za faul sa odpočítajú hráčovi, ktorý faulol (aj do mínusu). Súper za faul nedostane nič.': 'Foul points are deducted from the player who fouled (even below zero). The opponent gets nothing for a foul.',
 	'Vianočná sezóna: každý začína s 0 bodmi a po každom zápase si pripíše body, ktoré nahral – víťaz aj porazený. Body za faul sa v zápase odpočítajú tomu, kto faulol. Vyhráva, kto má najviac bodov.': 'Christmas season: everyone starts with 0 points and after every match adds the points they scored – winner and loser alike. Foul points are deducted from the player who fouled. Most points wins.',
+	'Keď súper vzdá alebo stratí spojenie, víťaz dostane svoje nahraté body a k tomu 1 bod za každú guľu, ktorá ostala na stole.': 'When the opponent resigns or disconnects, the winner gets the points they scored plus 1 point for every ball left on the table.',
 };
