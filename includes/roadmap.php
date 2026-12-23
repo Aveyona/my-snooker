@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.84.4', '23. 12. 2026', 'Vianočná sezóna: v tabuľkách sú aj hráči, ktorí už hrali, hoci majú 0 bodov (s výhrami a prehrami). ELO sa počíta ako v bežnej lige a ostáva aj po sezóne.' ),
 		array( '0.84.3', '23. 12. 2026', 'Vianočný turnaj: frame sa hrá do konca, aj keď súper potrebuje viac snookerov (rozhodca frame predčasne neukončí).' ),
 		array( '0.84.2', '23. 12. 2026', 'Divák: v hornom riadku je meno hráča na ťahu žltou. Časomiera u diváka podľa času zápasu (predtým počítala s 30 s).' ),
 		array( '0.84.1', '23. 12. 2026', 'Rudo hovorí skôr: pripravené hlášky s polovičným oneskorením, na potlesk publika čaká najviac 1,2 s (potom hovorí ponad stíšené publikum, predtým čakal, kým potlesk dozneje), na rozhodcu najviac 6 s; keď vlastná veta cez AI nepríde do 11 s (predtým 20 s), zahrá pripravenú hlášku.' ),

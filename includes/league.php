@@ -478,7 +478,7 @@ function mysn_rest_league( $req ) {
 			array_filter(
 				$ranked,
 				function ( $r ) {
-					return (int) $r['points'] > 0;
+					return (int) $r['points'] > 0 || (int) $r['wins'] + (int) $r['losses'] > 0; // 0.84.4: aj kto už hral (výhry a prehry)
 				}
 			)
 		);
@@ -489,7 +489,7 @@ function mysn_rest_league( $req ) {
 		}
 		unset( $r );
 		if ( $me ) {
-			if ( (int) $me['points'] > 0 ) {
+			if ( (int) $me['points'] > 0 || (int) $me['wins'] + (int) $me['losses'] > 0 ) {
 				foreach ( $vis as $r ) {
 					if ( (int) $r['user_id'] === (int) $uid ) {
 						$me = $r;
