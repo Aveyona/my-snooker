@@ -6657,8 +6657,9 @@ export function start(root, config = {}) {
 		 */
 		let talking = 0;
 		const talk = (slot, tries = 0, pick = undefined) => {
-			// počká na rozhodcu, na vlastnú predošlú vetu a kým dozneje potlesk publika
-			if ((refVoice.busy() || Date.now() < talking || Date.now() < crowdBusy.until) && tries < 40) {
+			// počká na rozhodcu a na vlastnú predošlú vetu (najviac 6 s); na potlesk publika najviac 1,2 s – potom
+			// hovorí ponad stíšené publikum (0.84.1, predtým čakal, kým potlesk dozneje, aj 10 s)
+			if (((refVoice.busy() || Date.now() < talking) && tries < 15) || (Date.now() < crowdBusy.until && tries < 3)) {
 				setTimeout(() => talk(slot, tries + 1, pick), 400);
 				return;
 			}
@@ -6692,14 +6693,14 @@ export function start(root, config = {}) {
 			}
 			last = Date.now();
 			let done = false;
-			// náhradná replika až po 20 s (živý komentár trvá 4 až 10 s); keď náhrada nie je, čaká sa ďalej na živý
+			// náhradná replika po 11 s (0.84.1, predtým 20 s; živý komentár trvá 4 až 10 s); keď náhrada nie je, čaká sa ďalej na živý
 			const fallback = setTimeout(() => {
 				const c = sound.cfg[fb];
 				if (c && c.urls && c.urls.length) {
 					done = true;
 					play(fb, 0, true, Number(data.k) || 0);
 				}
-			}, 20000);
+			}, 11000);
 			const fd = new FormData();
 			fd.append('m', mid);
 			fd.append('ev', ev);

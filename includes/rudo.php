@@ -401,7 +401,7 @@ function mysn_rudo_decide( $m, $me, $prev, $st, $v ) {
 		);
 	};
 	$pool = function ( $slot, $t ) {
-		return array( 'p' => $slot, 't' => $t, 'v' => wp_rand( 0, 999999 ) );
+		return array( 'p' => $slot, 't' => (int) round( $t * 0.45 ), 'v' => wp_rand( 0, 999999 ) ); // 0.84.1: pripravené repliky skôr (Robo: hlášky neskoro)
 	};
 	$live = function ( $ev, $w, $fb, $t, $extra = array(), $x = 1 ) use ( $ctx, $pool, &$ln ) {
 		if ( $ln >= 5 ) {
