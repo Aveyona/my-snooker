@@ -5859,11 +5859,12 @@ export function start(root, config = {}) {
 				const moving = game.state === 'moving';
 				if (m.k === 'w-state') {
 					sp.info = m.info || sp.info;
+					sp.scr = m.scr && Array.isArray(m.scr.names) ? m.scr : sp.scr || null; // 0.84.2 kto je na ťahu (žltou v hornom riadku)
 					watchRudo = m.rudo === true || m.rudo === false ? m.rudo : null; // 0.72.0 zhoda hráčov o Rudovi
 					watchRlang = m.rlang === 'sk' || m.rlang === 'en' ? m.rlang : '';
 					if (m.scr && Array.isArray(m.scr.names)) {
 						if (typeof m.scr.left === 'number') {
-							watchTurnAt = Date.now() - (30 - m.scr.left) * 1000; // časomiera sledovaného ligového zápasu
+							watchTurnAt = Date.now() - (clockOf(m.scr.clock) - m.scr.left) * 1000; // časomiera sledovaného ligového zápasu (0.84.2: podľa času zápasu, predtým pevne 30 s)
 						}
 						watchScreen = m.scr; // veľká obrazovka na štadióne ukazuje skóre sledovanej partie
 						updateStadiumScreen();

@@ -4677,7 +4677,14 @@ export class UI {
 			// divák: kto hrá a stav partie
 			const sp = game.spectating;
 			this.modeLabel.textContent = _t('Sledujem: {name}', { name: sp.title });
-			this.stats.innerHTML = `<span>${esc(sp.kind === 'league' ? _t('Ligový zápas') : sp.kind === 'solo' ? _t('O najlepšie skóre') : _t('Tréning'))}</span>${sp.info ? `<span><b>${esc(sp.info)}</b></span>` : ''}<span>${_t('Esc: menu, Prestať sledovať')}</span>`;
+			// 0.84.2 (Robo): hráč na ťahu žltou
+			const sc = sp.scr && Array.isArray(sp.scr.names) && sp.scr.names.length === 2 && Array.isArray(sp.scr.scores) ? sp.scr : null;
+			const nm = (i) => {
+				const t = esc(String(sc.names[i]).slice(0, 30));
+				return sc.turn === i ? `<span style="color:#FACC15">${t}</span>` : t;
+			};
+			const info = sc ? `${nm(0)} ${Number(sc.scores[0]) || 0} : ${Number(sc.scores[1]) || 0} ${nm(1)}` : sp.info ? esc(sp.info) : '';
+			this.stats.innerHTML = `<span>${esc(sp.kind === 'league' ? _t('Ligový zápas') : sp.kind === 'solo' ? _t('O najlepšie skóre') : _t('Tréning'))}</span>${info ? `<span><b>${info}</b></span>` : ''}<span>${_t('Esc: menu, Prestať sledovať')}</span>`;
 			return;
 		}
 		this.modeLabel.textContent = this.root.classList.contains('mysn-in-office') ? _t('Liga: kancelária') : mt ? (mt.league ? _t('Ligová partia') : mt.training ? _t('Tréning s priateľom') : _t('Partia')) : game.solo ? _t('O najlepšie skóre') : _t('Tréning');

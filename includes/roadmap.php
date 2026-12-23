@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.84.2', '23. 12. 2026', 'Divák: v hornom riadku je meno hráča na ťahu žltou. Časomiera u diváka podľa času zápasu (predtým počítala s 30 s).' ),
 		array( '0.84.1', '23. 12. 2026', 'Rudo hovorí skôr: pripravené hlášky s polovičným oneskorením, na potlesk publika čaká najviac 1,2 s (potom hovorí ponad stíšené publikum, predtým čakal, kým potlesk dozneje), na rozhodcu najviac 6 s; keď vlastná veta cez AI nepríde do 11 s (predtým 20 s), zahrá pripravenú hlášku.' ),
 		array( '0.84.0', '23. 12. 2026', 'Vianočný turnaj (ligové zápasy vo vianočnej sezóne): body za faul sa odpočítajú hráčovi, ktorý faulol (aj do mínusu), súper nedostane nič – platí aj pre faul za čas a trest za nešportové správanie. Rozhodca hlási „Mínus …“. Platí pre zápasy začaté od tejto verzie; tréning, priateľské partie a výzvy podľa oficiálnych pravidiel.' ),
 		array( '0.83.1', '23. 12. 2026', 'Vianočná sezóna: body z frame sa pripisujú vždy aj porazenému (každý hráč si pripíše toľko bodov, koľko nahral). Texty pravidiel, reklamy a tlačidla Vyzvať upravené.' ),
