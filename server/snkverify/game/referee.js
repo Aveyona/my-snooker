@@ -47,8 +47,8 @@ function fullBefore(before, rules) {
  */
 function leagueDecided(res, me, reds) {
 	const st = res.state;
-	if (st.over || res.tie || st.turn === me) {
-		return false;
+	if (st.over || res.tie || st.turn === me || st.fminus) {
+		return false; // 0.84.3 (Robo): vianočný turnaj (fminus) sa hrá do konca framu, aj keď súper potrebuje veľa snookerov
 	}
 	const opp = st.turn;
 	const rem = remaining(st, reds);
