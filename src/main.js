@@ -32,6 +32,7 @@ import { Game, fmtTime, setReferee } from './match.js';
 import { Integrity } from './integrity.js';
 import { startRealPeople } from './realPerson.js';
 import { perfMonitor, perfMark } from './perf.js';
+import { tvSlides } from './tvSlides.js';
 import { Online } from './online.js';
 import { rtcSelfTest } from './rtc.js';
 import { remaining } from './ruleText.js';
@@ -157,7 +158,7 @@ export function start(root, config = {}) {
 	const scene = new THREE.Scene();
 	const roomBase = buildRoom(scene, settings.quality);
 	const preShell = new Set(scene.children);
-	const room = buildRoomShell(scene, settings.quality, { news: config.news, rss: config.rss, site: config.site, user: config.user });
+	const room = buildRoomShell(scene, settings.quality, { news: config.news, rss: config.rss, site: config.site, user: config.user, xmas: config.xmas || null });
 	// LED podsvietenie stojana s tágami (farba sa vyberá pri stojane, F2)
 	const RACK_LED_HEX = { warm: 0xffd6a0, cool: 0xdfeaff, green: 0x4fd18a, blue: 0x4f9dff, red: 0xff5050, purple: 0xb070ff, orange: 0xff9a40 };
 	const applyRackLed = () => room.setRackLed(settings.rackLed === 'off' ? null : RACK_LED_HEX[settings.rackLed] || RACK_LED_HEX.warm);
@@ -1815,11 +1816,42 @@ export function start(root, config = {}) {
 				footer,
 			});
 		} else {
-			stadium.setScreen({ title: _t('MY SNOOKER LIGA'), idle: ld && ld.me ? _t('{l}. liga · {r}. miesto · {p} bodov', { l: ld.me.league, r: ld.me.rank, p: ld.me.points }) : _t('Vyzvi hráča z ligy'), footer });
+			if (stAd.k > 0) {
+				stadium.setScreen({ ad: stAd.c }); // 0.82.0 reklamy mimo zápasu
+				return;
+			}
+			stadium.setScreen({ title: _t('MY SNOOKER LIGA'), idle: ld && ld.me ? _t('{l}. liga · {r}. miesto · {p} bodov', { l: ld.me.league, r: ld.me.rank, p: ld.me.points }) : _t('Vyzvi hráča z ligy'), idle2: config.xmas ? _t('Liga Vianoce – čím viac hráš, tým viac máš!') : '', footer });
 		}
 	};
 	let leagueData = null;
 	let lastSeqSeen = -1;
+	// 0.82.0 (Robo): obrazovky na štadióne mimo zápasu striedajú tabuľu ligy s reklamami (ako televízor v herni)
+	const stAd = { k: 0, c: document.createElement('canvas'), sl: null };
+	stAd.c.width = 1280;
+	stAd.c.height = 720;
+	setInterval(() => {
+		const idle = venue === 'league' && !fiesta && !(game.spectating && watchScreen) && !(game.match && game.match.rules);
+		if (!idle || document.hidden) {
+			if (stAd.k) {
+				stAd.k = 0;
+			}
+			return;
+		}
+		if (!stAd.sl) {
+			stAd.sl = tvSlides({ world: () => room.worldItems, xmas: () => config.xmas || null });
+		}
+		const n = stAd.sl.count;
+		for (let t = 0; t <= n; t++) {
+			stAd.k = (stAd.k + 1) % (n + 1); // 0 = tabuľa ligy, 1..n = snímky
+			if (stAd.k === 0 || stAd.sl.has(stAd.k - 1)) {
+				break;
+			}
+		}
+		if (stAd.k > 0) {
+			stAd.sl.draw(stAd.k - 1, stAd.c.getContext('2d'));
+		}
+		updateStadiumScreen();
+	}, 8000);
 	const radio = new RadioPlayer(config.radio, () => {
 		sound.unlock();
 		return sound.ctx;

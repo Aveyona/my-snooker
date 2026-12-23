@@ -47,6 +47,27 @@ function mysn_season_set_opts( $sid, $o ) {
 	update_option( 'mysn_season_opts', $all, false );
 }
 
+/** 0.82.0: vianočná sezóna pre reklamu v TV a na štadióne: koniec a líder (alebo null mimo nej). */
+function mysn_xmas_info() {
+	$s = mysn_season_current();
+	if ( 'gain' !== mysn_season_opts( (int) $s['id'] )['mode'] ) {
+		return null;
+	}
+	$rows   = mysn_league_ranked( (int) $s['id'] );
+	$leader = null;
+	if ( $rows && (int) $rows[0]['points'] > 0 ) {
+		$r      = mysn_league_row( $rows[0], 0 );
+		$leader = array(
+			'name'   => (string) $r['user']['name'],
+			'points' => (int) $rows[0]['points'],
+		);
+	}
+	return array(
+		'ends'   => (int) $s['ends'],
+		'leader' => $leader,
+	);
+}
+
 /** Body na štarte sezóny podľa spôsobu počítania. */
 function mysn_season_start_points( $sid ) {
 	return 'gain' === mysn_season_opts( $sid )['mode'] ? 0 : MYSN_LEAGUE_START;

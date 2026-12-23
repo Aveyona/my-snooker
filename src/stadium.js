@@ -1172,6 +1172,14 @@ export function buildStadium(scene, quality, clock = 45) {
 		for (const s of [screen, screen2]) {
 			const g = s.g;
 			const W2 = 1024;
+			if (d && d.ad) {
+				// 0.82.0: mimo zápasu reklamy (snímky televízora 1280 × 720, vpísané do 1024 × 512)
+				g.fillStyle = '#000';
+				g.fillRect(0, 0, W2, 512);
+				g.drawImage(d.ad, (W2 - 910) / 2, 0, 910, 512);
+				s.t.needsUpdate = true;
+				continue;
+			}
 			g.fillStyle = '#050a1a';
 			g.fillRect(0, 0, W2, 512);
 			g.fillStyle = '#1747b5';
@@ -1220,7 +1228,12 @@ export function buildStadium(scene, quality, clock = 45) {
 				g.fillStyle = '#e8ecf3';
 				g.font = 'bold 48px Arial, sans-serif';
 				g.textAlign = 'center';
-				g.fillText((d && d.idle) || _t('Vyzvi hráča z ligy'), W2 / 2, 260);
+				g.fillText((d && d.idle) || _t('Vyzvi hráča z ligy'), W2 / 2, d && d.idle2 ? 230 : 260);
+				if (d && d.idle2) {
+					g.fillStyle = '#ff6b6b';
+					g.font = 'bold 36px Arial, sans-serif';
+					g.fillText(d.idle2, W2 / 2, 320); // 0.82.0 Liga Vianoce
+				}
 			}
 			g.fillStyle = '#6f84b3';
 			g.font = '28px Arial, sans-serif';

@@ -56,16 +56,22 @@ function mysn_season_begin( $name, $end, $mode, $felt ) {
 }
 
 /*
- * 0.81.0 (Robo 23. 12. 2026): Vianočná sezóna – krátka sezóna do 6. 1. 2027 (Traja králi). Body od nuly, víťaz si
+ * 0.81.0 (Robo 23. 12. 2026): Vianočná sezóna – krátka sezóna do 7. 1. 2027. Body od nuly, víťaz si
  * pripíše, koľko nahral, najviac bodov vyhráva; súkno na štadióne zelené. Spustí sa raz po nahratí verzie.
  */
 add_action(
 	'init',
 	function () {
 		if ( get_option( 'mysn_xmas2026' ) ) {
+			// 0.82.0 (Robo 23. 12.): koniec vianočnej sezóny 7. 1. 2027 (predtým 6. 1.)
+			if ( ! get_option( 'mysn_xmas2026_end7' ) && add_option( 'mysn_xmas2026_end7', time(), '', false ) ) {
+				global $wpdb;
+				$end7 = ( new DateTime( '2027-01-07 23:59:59', new DateTimeZone( 'Europe/Bratislava' ) ) )->getTimestamp();
+				$wpdb->query( $wpdb->prepare( 'UPDATE ' . mysn_table( 'seasons' ) . " SET ends = %d WHERE status = 'active' AND name = %s", $end7, 'Vianočná sezóna 2026' ) ); // phpcs:ignore
+			}
 			return;
 		}
-		$end = ( new DateTime( '2027-01-06 23:59:59', new DateTimeZone( 'Europe/Bratislava' ) ) )->getTimestamp();
+		$end = ( new DateTime( '2027-01-07 23:59:59', new DateTimeZone( 'Europe/Bratislava' ) ) )->getTimestamp();
 		if ( time() >= $end ) {
 			return;
 		}

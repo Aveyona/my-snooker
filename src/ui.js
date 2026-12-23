@@ -1422,7 +1422,7 @@ export class UI {
 							li(_t('Výhra'), _t('Víťaz si pripíše toľko bodov, koľko nahral vo frame. Porazený nestráca nič.')) +
 							li(_t('Vzdanie'), _t('Keď súper vzdá alebo stratí spojenie, víťaz dostane najmenej 30 bodov.')) +
 							li(_t('Poradie'), _t('Vyhráva, kto má na konci sezóny najviac bodov.')) +
-							li(_t('Sezóna'), _t('Krátka vianočná sezóna do 6. 1. 2027, potom začne bežná sezóna.')) +
+							li(_t('Sezóna'), _t('Krátka vianočná sezóna do 7. 1. 2027, potom začne bežná sezóna.')) +
 							'</ul><p class="mysn-rules-foot"></p>'
 					: _t('<h3>Ako sa počítajú body</h3><ul>') +
 					li(_t('Štart'), _t('Každý hráč začína sezónu so 147 bodmi.')) +
