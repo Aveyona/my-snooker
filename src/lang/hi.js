@@ -1883,4 +1883,8 @@ export default {
 	'Buď prvý na čele!': 'शीर्ष पर पहले बनें!',
 	'Vianočný turnaj – čím viac hráš, tým viac máš!': 'क्रिसमस टूर्नामेंट – जितना ज़्यादा खेलोगे, उतना ज़्यादा पाओगे!',
 	'Rudo: aj vulgárne hlášky': 'रूडो: अभद्र पंक्तियाँ भी',
+	'Každý hráč si pripíše toľko bodov, koľko nahral vo frame – víťaz aj porazený.': 'हर खिलाड़ी फ़्रेम में बनाए अपने अंक जोड़ता है – विजेता भी और हारने वाला भी।',
+	'Vianočná sezóna: každý začína s 0 bodmi a po každom zápase si pripíše body, ktoré nahral – víťaz aj porazený. Vyhráva, kto má najviac bodov.': 'क्रिसमस सीज़न: सभी 0 अंकों से शुरू करते हैं और हर मैच के बाद अपने बनाए अंक जोड़ते हैं – विजेता भी और हारने वाला भी। सबसे अधिक अंक वाला जीतता है।',
+	'Začínaš na 0 bodoch · body, ktoré nahráš, sa ti pripíšu vždy – aj pri prehre': '0 अंकों से शुरुआत · आपके बनाए अंक हमेशा जुड़ते हैं – हारने पर भी',
+	'Ligová partia: obaja si pripíšu body, ktoré nahrali': 'लीग मैच: दोनों खिलाड़ी अपने बनाए अंक जोड़ते हैं',
 };

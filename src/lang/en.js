@@ -1901,4 +1901,8 @@ export default {
 	'Buď prvý na čele!': 'Be the first at the top!',
 	'Vianočný turnaj – čím viac hráš, tým viac máš!': 'Christmas Tournament – the more you play, the more you get!',
 	'Rudo: aj vulgárne hlášky': 'Rudo: rude lines too',
+	'Každý hráč si pripíše toľko bodov, koľko nahral vo frame – víťaz aj porazený.': 'Every player adds the points they scored in the frame – the winner and the loser.',
+	'Vianočná sezóna: každý začína s 0 bodmi a po každom zápase si pripíše body, ktoré nahral – víťaz aj porazený. Vyhráva, kto má najviac bodov.': 'Christmas season: everyone starts with 0 points and after every match adds the points they scored – winner and loser alike. Most points wins.',
+	'Začínaš na 0 bodoch · body, ktoré nahráš, sa ti pripíšu vždy – aj pri prehre': 'Start at 0 points · the points you score always count – even when you lose',
+	'Ligová partia: obaja si pripíšu body, ktoré nahrali': 'League match: both players add the points they scored',
 };

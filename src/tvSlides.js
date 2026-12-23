@@ -146,7 +146,7 @@ export function tvSlides(o) {
 		BALLS.forEach((col, i) => ball(g, 250 + i * 130, 640, 30, col));
 		txt(g, _t('VIANOČNÝ TURNAJ'), 640, 140, 120, '#ff4d4d', 900);
 		txt(g, _t('Čím viac hráš, tým viac máš!'), 640, 220, 60, '#ffd34d', 800);
-		txt(g, _t('Začínaš na 0 bodoch · každá výhra = body, ktoré nahráš · prehra ťa nič nestojí'), 640, 300, 31, '#e8eefc', 600);
+		txt(g, _t('Začínaš na 0 bodoch · body, ktoré nahráš, sa ti pripíšu vždy – aj pri prehre'), 640, 300, 31, '#e8eefc', 600);
 		if (x) {
 			const days = Math.max(0, Math.ceil((x.ends * 1000 - Date.now()) / 864e5));
 			txt(g, _t('do konca ešte {n} dní', { n: days }), 640, 395, 50, '#fff', 800);

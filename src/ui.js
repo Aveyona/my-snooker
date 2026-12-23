@@ -1420,7 +1420,7 @@ export class UI {
 				gain
 					? _t('<h3>Ako sa počítajú body</h3><ul>') +
 							li(_t('Štart'), _t('Vianočná sezóna: každý hráč začína s 0 bodmi.')) +
-							li(_t('Výhra'), _t('Víťaz si pripíše toľko bodov, koľko nahral vo frame. Porazený nestráca nič.')) +
+							li(_t('Výhra'), _t('Každý hráč si pripíše toľko bodov, koľko nahral vo frame – víťaz aj porazený.')) +
 							li(_t('Vzdanie'), _t('Keď súper vzdá alebo stratí spojenie, víťaz dostane najmenej 30 bodov.')) +
 							li(_t('Poradie'), _t('Vyhráva, kto má na konci sezóny najviac bodov.')) +
 							li(_t('Sezóna'), _t('Krátka vianočná sezóna do 7. 1. 2027, potom začne bežná sezóna.')) +
@@ -2332,7 +2332,7 @@ export class UI {
 		const lst = h('div', 'mysn-live');
 		for (const u of live) {
 			const row = h('div', 'mysn-live-row', `${u.user.avatar ? `<img src="${esc(u.user.avatar)}" alt="">` : '<i></i>'}<span><b>${UI.pn(u.user)}</b><em>${_t('{l}. liga, {p} bodov', { l: u.league, p: u.points })}${u.busy ? _t(', hrá partiu') : ''}</em></span>`);
-			const b = this.button(_t('Vyzvať'), 'leagueInvite', (d.season && d.season.mode) === 'gain' ? _t('Ligová partia: víťaz si pripíše body, ktoré nahral') : _t('Ligová partia: víťaz získa body, ktoré nahral, porazený ich stratí'), u.user.id);
+			const b = this.button(_t('Vyzvať'), 'leagueInvite', (d.season && d.season.mode) === 'gain' ? _t('Ligová partia: obaja si pripíšu body, ktoré nahrali') : _t('Ligová partia: víťaz získa body, ktoré nahral, porazený ich stratí'), u.user.id);
 			b.disabled = !!u.busy || !!(o && o.status === 'invited');
 			row.appendChild(b);
 			lst.appendChild(row);
@@ -2363,7 +2363,7 @@ export class UI {
 		}
 		tb.appendChild(body);
 		B.appendChild(tb);
-		B.appendChild(h('p', 'mysn-note', (d.season && d.season.mode) === 'gain' ? _t('Vianočná sezóna: každý začína s 0 bodmi, víťaz si pripíše toľko bodov, koľko nahral, porazený nestráca nič. Vyhráva, kto má najviac bodov.') : _t('Každý začína so 147 bodmi. Víťaz získa toľko bodov, koľko nahral, porazený ich stratí (najviac všetky svoje). Výhra nad hráčom z vyššej ligy sa ráta 1,5-krát. Ligy podľa poradia: horných 10 % hráčov 1. liga, ďalších 20 % 2. liga, ďalších 30 % 3. liga, zvyšok 4. liga (nad 70 hráčov top 10, 11. až 30., 31. až 70., ostatní). Sezóna trvá rok.')));
+		B.appendChild(h('p', 'mysn-note', (d.season && d.season.mode) === 'gain' ? _t('Vianočná sezóna: každý začína s 0 bodmi a po každom zápase si pripíše body, ktoré nahral – víťaz aj porazený. Vyhráva, kto má najviac bodov.') : _t('Každý začína so 147 bodmi. Víťaz získa toľko bodov, koľko nahral, porazený ich stratí (najviac všetky svoje). Výhra nad hráčom z vyššej ligy sa ráta 1,5-krát. Ligy podľa poradia: horných 10 % hráčov 1. liga, ďalších 20 % 2. liga, ďalších 30 % 3. liga, zvyšok 4. liga (nad 70 hráčov top 10, 11. až 30., 31. až 70., ostatní). Sezóna trvá rok.')));
 		const f = h('div', 'mysn-lobby-foot');
 		f.append(this.button(_t('Minulé sezóny'), 'leagueArchive'), this.button(_t('Späť do herne'), 'leagueHome'), this.button(_t('Zavrieť'), 'leagueClose'));
 		B.appendChild(f);

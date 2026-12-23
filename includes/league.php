@@ -23,7 +23,7 @@ const MYSN_LEAGUE_SYMBOLIC = 1; // výhra nad hráčom s 0 a menej bodmi
 /**
  * 0.81.0: spôsob počítania bodov a farba súkna podľa sezóny (option mysn_season_opts, kľúč = id sezóny).
  * mode 'transfer' = pôvodné (štart 147, body sa presúvajú od porazeného), 'gain' = vianočná sezóna
- * (štart 0, víťaz si pripíše, koľko nahral, porazený nestráca nič; vyhráva, kto má najviac bodov).
+ * (štart 0, víťaz si pripíše, koľko nahral, od 0.83.1 aj porazený si pripíše svoje nahraté body; vyhráva najviac bodov).
  * felt = farba súkna na štadióne ('blue' pôvodne, 'green' vo vianočnej sezóne).
  */
 function mysn_season_opts( $sid = 0 ) {
@@ -319,7 +319,11 @@ function mysn_league_apply( $m, $winner, $points, $resign = false, $best = array
 		$now = time();
 		$wi  = (int) $winner === (int) $m['p1'] ? 0 : 1;
 		$wpdb->query( $wpdb->prepare( "UPDATE $lt SET points = points + %d, wins = wins + 1, best = GREATEST(best, %d), updated = %d WHERE season_id = %d AND user_id = %d", $pts, (int) ( $best[ $wi ] ?? 0 ), $now, $sid, $winner ) ); // phpcs:ignore
-		$wpdb->query( $wpdb->prepare( "UPDATE $lt SET losses = losses + 1, best = GREATEST(best, %d), updated = %d WHERE season_id = %d AND user_id = %d", (int) ( $best[ 1 - $wi ] ?? 0 ), $now, $sid, $loser ) ); // phpcs:ignore
+		// 0.83.1 (Robo): aj porazený si pripíše body, ktoré vo frame nahral (skóre zo stavu partie, inak z tabuľky zápasu)
+		$st   = ! empty( $m['state'] ) ? json_decode( (string) $m['state'], true ) : null;
+		$lpts = isset( $st['rules']['scores'][ 1 - $wi ] ) ? (int) $st['rules']['scores'][ 1 - $wi ] : (int) ( 0 === $wi ? ( $m['score2'] ?? 0 ) : ( $m['score1'] ?? 0 ) );
+		$lpts = max( 0, min( 200, $lpts ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE $lt SET points = points + %d, losses = losses + 1, best = GREATEST(best, %d), updated = %d WHERE season_id = %d AND user_id = %d", $lpts, (int) ( $best[ 1 - $wi ] ?? 0 ), $now, $sid, $loser ) ); // phpcs:ignore
 		$wpdb->update( mysn_table( 'matches' ), array( 'delta' => $pts ), array( 'id' => (int) $m['id'] ) );
 		return $pts;
 	}
