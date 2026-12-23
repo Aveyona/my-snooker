@@ -1421,7 +1421,7 @@ export class UI {
 					? _t('<h3>Ako sa počítajú body</h3><ul>') +
 							li(_t('Štart'), _t('Vianočná sezóna: každý hráč začína s 0 bodmi.')) +
 							li(_t('Výhra'), _t('Každý hráč si pripíše toľko bodov, koľko nahral vo frame – víťaz aj porazený.')) +
-							li(_t('Vzdanie'), _t('Keď súper vzdá alebo stratí spojenie, víťaz dostane svoje nahraté body a k tomu 1 bod za každú guľu, ktorá ostala na stole.')) +
+							li(_t('Vzdanie'), _t('Keď súper vzdá alebo stratí spojenie, víťaz dostane svoje nahraté body a k tomu všetky body, ktoré ešte ostali na stole. Tie sa v tabuľke ukazujú aj zvlášť (+).')) +
 							li(_t('Faul'), _t('Body za faul sa odpočítajú hráčovi, ktorý faulol (aj do mínusu). Súper za faul nedostane nič.')) +
 							li(_t('Poradie'), _t('Vyhráva, kto má na konci sezóny najviac bodov.')) +
 							li(_t('Sezóna'), _t('Krátka vianočná sezóna do 7. 1. 2027, potom začne bežná sezóna.')) +
@@ -2360,7 +2360,7 @@ export class UI {
 			body.appendChild(h('tr', 'mysn-lb-gap', _t('<td colspan="7">V tejto lige zatiaľ nikto nie je.</td>')));
 		}
 		for (const r of rows) {
-			body.appendChild(h('tr', r.me ? 'mysn-lb-me' : '', `<td>${r.rank}.</td><td>${UI.pn(r.user)}</td><td><b>${r.points}</b></td><td>${r.wins} / ${r.losses}</td><td>${(Number(r.wins) || 0) + (Number(r.losses) || 0)}</td><td>${r.best}</td><td>${r.elo || ''}</td>`));
+			body.appendChild(h('tr', r.me ? 'mysn-lb-me' : '', `<td>${r.rank}.</td><td>${UI.pn(r.user)}</td><td><b>${r.points}</b>${r.bonus ? ` <small title="${esc(_t('z toho za vzdania súpera'))}" style="color:#7CFC8A">(+${Number(r.bonus) || 0})</small>` : ''}</td><td>${r.wins} / ${r.losses}</td><td>${(Number(r.wins) || 0) + (Number(r.losses) || 0)}</td><td>${r.best}</td><td>${r.elo || ''}</td>`));
 		}
 		tb.appendChild(body);
 		B.appendChild(tb);

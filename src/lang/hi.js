@@ -1894,4 +1894,7 @@ export default {
 	'V {w} · P {l} · hier {n} · séria {b} · ELO {e}': 'जी {w} · हा {l} · खेल {n} · ब्रेक {b} · ELO {e}',
 	'<thead><tr><th>#</th><th>Hráč</th><th>Body</th><th>V / P</th><th>Hry</th><th>Séria</th><th>ELO</th></tr></thead>': '<thead><tr><th>#</th><th>खिलाड़ी</th><th>अंक</th><th>जी / हा</th><th>खेल</th><th>ब्रेक</th><th>ELO</th></tr></thead>',
 	'<td colspan="7">V tejto lige zatiaľ nikto nie je.</td>': '<td colspan="7">इस लीग में अभी कोई नहीं है।</td>',
+	'z toho za vzdania súpera': 'जिनमें से विरोधी के हार मानने से',
+	'(z toho {b} za vzdania súpera)': '(जिनमें से {b} विरोधी के हार मानने से)',
+	'Keď súper vzdá alebo stratí spojenie, víťaz dostane svoje nahraté body a k tomu všetky body, ktoré ešte ostali na stole. Tie sa v tabuľke ukazujú aj zvlášť (+).': 'जब विरोधी हार मान ले या कनेक्शन खो दे, तो विजेता को अपने बनाए अंक और टेबल पर बचे सभी अंक मिलते हैं। ये तालिका में अलग से भी दिखते हैं (+)।',
 };

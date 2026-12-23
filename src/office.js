@@ -898,6 +898,12 @@ export function buildOffice(scene) {
 				g.fillText(nm, x + 16, y);
 				g.textAlign = 'right';
 				g.fillText(String(r.points), x + 462, y);
+				// 0.84.7: body za vzdania súpera zvlášť (zelené nad bodmi)
+				if (Number(r.bonus) > 0) {
+					g.font = 'bold 18px Arial, sans-serif';
+					g.fillStyle = '#7CFC8A';
+					g.fillText(`+${Number(r.bonus)}`, x + 462, y - 26);
+				}
 				// 0.84.6 (Robo): výhry / prehry a počet hier
 				const w = Number(r.wins) || 0;
 				const l = Number(r.losses) || 0;
@@ -909,7 +915,7 @@ export function buildOffice(scene) {
 		g.fillStyle = '#9fb3d9';
 		g.font = '30px Arial, sans-serif';
 		g.textAlign = 'center';
-		g.fillText(d && d.me ? _t('Ty: {r}. miesto v {l}. lige · {p} bodov · výhry {w}, prehry {x}, hier {n}', { r: d.me.rank, l: d.me.league, p: d.me.points, w: d.me.wins, x: d.me.losses, n: (Number(d.me.wins) || 0) + (Number(d.me.losses) || 0) }) : _t('Body: víťaz získa, koľko nahral; porazený ich stratí'), 1024, 880);
+		g.fillText(d && d.me ? _t('Ty: {r}. miesto v {l}. lige · {p} bodov · výhry {w}, prehry {x}, hier {n}', { r: d.me.rank, l: d.me.league, p: d.me.points, w: d.me.wins, x: d.me.losses, n: (Number(d.me.wins) || 0) + (Number(d.me.losses) || 0) }) + (Number(d.me.bonus) > 0 ? ' ' + _t('(z toho {b} za vzdania súpera)', { b: Number(d.me.bonus) }) : '') : _t('Body: víťaz získa, koľko nahral; porazený ich stratí'), 1024, 880);
 		res.t.needsUpdate = true;
 		// notebook
 		lastBoards = d;

@@ -1912,4 +1912,7 @@ export default {
 	'V {w} · P {l} · hier {n} · séria {b} · ELO {e}': 'W {w} · L {l} · games {n} · break {b} · ELO {e}',
 	'<thead><tr><th>#</th><th>Hráč</th><th>Body</th><th>V / P</th><th>Hry</th><th>Séria</th><th>ELO</th></tr></thead>': '<thead><tr><th>#</th><th>Player</th><th>Points</th><th>W / L</th><th>Games</th><th>Break</th><th>ELO</th></tr></thead>',
 	'<td colspan="7">V tejto lige zatiaľ nikto nie je.</td>': '<td colspan="7">Nobody is in this league yet.</td>',
+	'z toho za vzdania súpera': 'of which from opponents resigning',
+	'(z toho {b} za vzdania súpera)': '({b} of them from opponents resigning)',
+	'Keď súper vzdá alebo stratí spojenie, víťaz dostane svoje nahraté body a k tomu všetky body, ktoré ešte ostali na stole. Tie sa v tabuľke ukazujú aj zvlášť (+).': 'When the opponent resigns or disconnects, the winner gets the points they scored plus all points still left on the table. These are also shown separately in the table (+).',
 };

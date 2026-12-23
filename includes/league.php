@@ -83,6 +83,91 @@ function mysn_balls_left( $m ) {
 	return min( 21, $n );
 }
 
+/**
+ * 0.84.7: body, ktoré sa ešte dali nahrať z gúľ na stole (s červenými: červené × 8 + 27 za farby, bez červených
+ * súčet farieb na stole); bez rozostavenia 147.
+ */
+function mysn_points_left( $m ) {
+	$st = ! empty( $m['state'] ) ? json_decode( (string) $m['state'], true ) : null;
+	if ( ! is_array( $st ) || empty( $st['balls'] ) || ! is_array( $st['balls'] ) ) {
+		return 147;
+	}
+	$val  = array(
+		'yellow' => 2,
+		'green'  => 3,
+		'brown'  => 4,
+		'blue'   => 5,
+		'pink'   => 6,
+		'black'  => 7,
+	);
+	$reds = 0;
+	$col  = 0;
+	foreach ( $st['balls'] as $b ) {
+		if ( ! is_array( $b ) || empty( $b['on'] ) ) {
+			continue;
+		}
+		$k = (string) ( $b['kind'] ?? '' );
+		if ( 'red' === $k ) {
+			++$reds;
+		} elseif ( isset( $val[ $k ] ) ) {
+			$col += $val[ $k ];
+		}
+	}
+	return $reds > 0 ? min( 147, $reds * 8 + 27 ) : min( 27, $col );
+}
+
+/** 0.84.7: body za vzdané zápasy súpera sa vedú zvlášť (option mysn_league_bonus[season][user]). */
+function mysn_league_bonus( $sid, $uid = 0 ) {
+	$all = get_option( 'mysn_league_bonus', array() );
+	$s   = is_array( $all ) && isset( $all[ (int) $sid ] ) && is_array( $all[ (int) $sid ] ) ? $all[ (int) $sid ] : array();
+	return $uid ? (int) ( $s[ (int) $uid ] ?? 0 ) : $s;
+}
+
+function mysn_league_bonus_add( $sid, $uid, $n ) {
+	$all                               = get_option( 'mysn_league_bonus', array() );
+	$all                               = is_array( $all ) ? $all : array();
+	$all[ (int) $sid ][ (int) $uid ] = (int) ( $all[ (int) $sid ][ (int) $uid ] ?? 0 ) + (int) $n;
+	update_option( 'mysn_league_bonus', $all, false );
+}
+
+/**
+ * 0.84.7 (Robo): všetky vzdané (aj odpojené) zápasy vianočnej sezóny prepočítané po novom – víťaz má nahraté
+ * body + body, ktoré ostali na stole (vedené zvlášť). Rozdiel oproti tomu, čo dostal predtým, sa doplní (raz).
+ */
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'mysn_xmas_resign_fix2' ) || ! add_option( 'mysn_xmas_resign_fix2', time(), '', false ) ) {
+			return;
+		}
+		global $wpdb;
+		$s   = mysn_season_current();
+		$sid = (int) $s['id'];
+		if ( 'gain' !== mysn_season_opts( $sid )['mode'] ) {
+			return;
+		}
+		$mt   = mysn_table( 'matches' );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $mt WHERE league = 1 AND status = 'finished' AND season_id = %d AND result IN ('resign','disconnect') AND winner > 0", $sid ), ARRAY_A ); // phpcs:ignore
+		$log  = array();
+		foreach ( (array) $rows as $m ) {
+			$st    = ! empty( $m['state'] ) ? json_decode( (string) $m['state'], true ) : array();
+			$wi    = (int) $m['winner'] === (int) $m['p1'] ? 0 : 1;
+			$sc    = max( 0, (int) ( $st['rules']['scores'][ $wi ] ?? 0 ) );
+			$bonus = mysn_points_left( $m );
+			$new   = max( MYSN_LEAGUE_SYMBOLIC, $sc + $bonus );
+			$diff  = $new - (int) $m['delta'];
+			if ( $diff ) {
+				$wpdb->query( $wpdb->prepare( 'UPDATE ' . mysn_table( 'league' ) . ' SET points = points + %d WHERE season_id = %d AND user_id = %d', $diff, $sid, (int) $m['winner'] ) ); // phpcs:ignore
+				$wpdb->update( $mt, array( 'delta' => $new ), array( 'id' => (int) $m['id'] ) );
+			}
+			mysn_league_bonus_add( $sid, (int) $m['winner'], $bonus );
+			$log[] = '#' . $m['id'] . ': ' . $sc . '+' . $bonus . ' (predtým ' . (int) $m['delta'] . ')';
+		}
+		update_option( 'mysn_xmas_resign_fix2', $log ? implode( '; ', $log ) : 'none', false );
+	},
+	31
+);
+
 /** 0.84.5 (Robo): posledný vzdaný zápas vianočnej sezóny dostane spätne aj body za gule na stole (raz). */
 add_action(
 	'init',
@@ -357,10 +442,16 @@ function mysn_league_apply( $m, $winner, $points, $resign = false, $best = array
 	if ( 'gain' === mysn_season_opts( $sid )['mode'] ) {
 		// 0.81.0 vianočná sezóna: víťaz si pripíše, koľko nahral (aspoň 1)
 		// 0.84.5 (Robo): pri vzdaní (aj odpojení) víťaz dostane nahraté body + počet gúľ na stole (každá za 1 bod)
+		// 0.84.7 (Robo): namiesto počtu gúľ body, ktoré sa ešte dali nahrať (čo ostalo na stole); vedú sa aj zvlášť
+		$bonus = 0;
 		if ( $resign ) {
-			$pts = max( 0, (int) $points ) + mysn_balls_left( $m );
+			$bonus = mysn_points_left( $m );
+			$pts   = max( 0, (int) $points ) + $bonus;
 		}
 		$pts = max( MYSN_LEAGUE_SYMBOLIC, $pts );
+		if ( $bonus ) {
+			mysn_league_bonus_add( $sid, (int) $winner, $bonus );
+		}
 		$now = time();
 		$wi  = (int) $winner === (int) $m['p1'] ? 0 : 1;
 		$wpdb->query( $wpdb->prepare( "UPDATE $lt SET points = points + %d, wins = wins + 1, best = GREATEST(best, %d), updated = %d WHERE season_id = %d AND user_id = %d", $pts, (int) ( $best[ $wi ] ?? 0 ), $now, $sid, $winner ) ); // phpcs:ignore
@@ -499,6 +590,7 @@ function mysn_league_row( $r, $uid ) {
 		'league' => (int) $r['league'],
 		'user'   => $user,
 		'points' => (int) $r['points'],
+		'bonus'  => isset( $r['season_id'] ) ? mysn_league_bonus( (int) $r['season_id'], (int) $r['user_id'] ) : 0, // 0.84.7 z toho za vzdania súpera
 		'wins'   => (int) $r['wins'],
 		'losses' => (int) $r['losses'],
 		'best'   => (int) $r['best'],

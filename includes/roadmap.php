@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.84.7', '23. 12. 2026', 'Vianočná sezóna – vzdanie a odpojenie: víťaz dostane nahraté body a k tomu všetky body, ktoré ešte ostali na stole (s červenými červené × 8 + 27, bez nich súčet farieb). Tieto body sa pripočítajú k bodom a vedú sa aj zvlášť – v tabuľke zelené (+…), v riadku Ty „z toho … za vzdania súpera“. Všetky doterajšie vzdané zápasy sezóny prepočítané po novom.' ),
 		array( '0.84.6', '23. 12. 2026', 'Liga: pri bodoch aj výhry / prehry a počet hier – tabuľa v kancelárii (pri každom hráčovi a v riadku Ty), notebook Moja liga a rebríček (nový stĺpec Hry).' ),
 		array( '0.84.5', '23. 12. 2026', 'Vianočná sezóna: keď súper vzdá alebo stratí spojenie, víťaz dostane svoje nahraté body a k tomu 1 bod za každú guľu, ktorá ostala na stole (bez bielej). Posledný vzdaný zápas sezóny dostal tieto body spätne.' ),
 		array( '0.84.4', '23. 12. 2026', 'Vianočná sezóna: v tabuľkách sú aj hráči, ktorí už hrali, hoci majú 0 bodov (s výhrami a prehrami). ELO sa počíta ako v bežnej lige a ostáva aj po sezóne.' ),
