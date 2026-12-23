@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.82.2', '23. 12. 2026', 'Reklama sa volá Vianočný turnaj (predtým Liga Vianoce) – v televízore v herni aj na obrazovkách štadióna.' ),
 		array( '0.82.1', '23. 12. 2026', 'Vianočná sezóna: v tabuľkách ligy (kancelária, rebríček) sa neukazujú hráči s 0 bodmi; poradie a ligy sa rátajú len medzi hráčmi s bodmi, hráč bez bodov je za nimi. Vyzývať sa dajú všetci registrovaní hráči ako doteraz.' ),
 		array( '0.82.0', '23. 12. 2026', 'Reklama Liga Vianoce („Čím viac hráš, tým viac máš!“) – sneh, pravidlá, odpočet do konca a líder sezóny – ako prvá snímka televízora v herni. Obrazovky na štadióne mimo zápasu striedajú tabuľu ligy so všetkými reklamami televízora (Liga Vianoce, My Snooker, Liga, Úspechy, Hedlajner, svetový snooker); na tabuli pribudol riadok Liga Vianoce. Vianočná sezóna končí 7. 1. 2027 (predtým 6. 1.).' ),
 		array( '0.81.0', '23. 12. 2026', 'Vianočná sezóna 2026 (do 6. 1. 2027): Sezóna 2026/27 sa riadne uzavrela (konečné poradie a majster v archíve) a začala krátka vianočná sezóna. Body od nuly, víťaz si pripíše toľko bodov, koľko nahral (pri vzdaní najmenej 30), porazený nestráca nič, vyhráva najviac bodov. Súkno na štadióne je zelené namiesto modrého. Po skončení začne bežná sezóna (147 bodov, modré súkno). Pravidlá v kancelárii a v rebríčku podľa sezóny.' ),

@@ -1820,7 +1820,7 @@ export function start(root, config = {}) {
 				stadium.setScreen({ ad: stAd.c }); // 0.82.0 reklamy mimo zápasu
 				return;
 			}
-			stadium.setScreen({ title: _t('MY SNOOKER LIGA'), idle: ld && ld.me ? _t('{l}. liga · {r}. miesto · {p} bodov', { l: ld.me.league, r: ld.me.rank, p: ld.me.points }) : _t('Vyzvi hráča z ligy'), idle2: config.xmas ? _t('Liga Vianoce – čím viac hráš, tým viac máš!') : '', footer });
+			stadium.setScreen({ title: _t('MY SNOOKER LIGA'), idle: ld && ld.me ? _t('{l}. liga · {r}. miesto · {p} bodov', { l: ld.me.league, r: ld.me.rank, p: ld.me.points }) : _t('Vyzvi hráča z ligy'), idle2: config.xmas ? _t('Vianočný turnaj – čím viac hráš, tým viac máš!') : '', footer });
 		}
 	};
 	let leagueData = null;

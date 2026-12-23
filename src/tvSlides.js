@@ -127,7 +127,7 @@ export function tvSlides(o) {
 		(g) => worldSlide(g, 'next'),
 	];
 
-	// 0.82.0 (Robo 23. 12.): Liga Vianoce – čím viac hráš, tým viac máš
+	// 0.82.0 (Robo 23. 12.): Vianočný turnaj (0.82.2: predtým Liga Vianoce) – čím viac hráš, tým viac máš
 	const xmasSlide = (g) => {
 		const x = getXmas();
 		bg(g, '#0a1f3d', '#02060f');
@@ -144,7 +144,7 @@ export function tvSlides(o) {
 		g.fillStyle = '#145c2c';
 		g.fillRect(0, 600, 1280, 120);
 		BALLS.forEach((col, i) => ball(g, 250 + i * 130, 640, 30, col));
-		txt(g, _t('LIGA VIANOCE'), 640, 140, 120, '#ff4d4d', 900);
+		txt(g, _t('VIANOČNÝ TURNAJ'), 640, 140, 120, '#ff4d4d', 900);
 		txt(g, _t('Čím viac hráš, tým viac máš!'), 640, 220, 60, '#ffd34d', 800);
 		txt(g, _t('Začínaš na 0 bodoch · každá výhra = body, ktoré nahráš · prehra ťa nič nestojí'), 640, 300, 31, '#e8eefc', 600);
 		if (x) {

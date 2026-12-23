@@ -1893,11 +1893,11 @@ export default {
 	'Vianočná sezóna: každý začína s 0 bodmi, víťaz si pripíše toľko bodov, koľko nahral, porazený nestráca nič. Vyhráva, kto má najviac bodov.': 'Christmas season: everyone starts with 0 points, the winner adds the points they scored, the loser loses nothing. Most points wins.',
 	'{s}, do konca {n} dní. Po registrácii začínaš s 0 bodmi a môžeš vyzývať hráčov.': '{s}, {n} days left. After registering you start with 0 points and can challenge players.',
 	'Ligová partia: víťaz si pripíše body, ktoré nahral': 'League match: the winner adds the points they scored',
-	'LIGA VIANOCE': 'CHRISTMAS LEAGUE',
+	'VIANOČNÝ TURNAJ': 'CHRISTMAS TOURNAMENT',
 	'Čím viac hráš, tým viac máš!': 'The more you play, the more you get!',
 	'Začínaš na 0 bodoch · každá výhra = body, ktoré nahráš · prehra ťa nič nestojí': 'Start at 0 points · every win = the points you score · a loss costs you nothing',
 	'do konca ešte {n} dní': '{n} days to go',
 	'Vedie: {n} · {p} bodov': 'Leader: {n} · {p} points',
 	'Buď prvý na čele!': 'Be the first at the top!',
-	'Liga Vianoce – čím viac hráš, tým viac máš!': 'Christmas League – the more you play, the more you get!',
+	'Vianočný turnaj – čím viac hráš, tým viac máš!': 'Christmas Tournament – the more you play, the more you get!',
 };
