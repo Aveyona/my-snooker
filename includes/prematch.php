@@ -45,7 +45,7 @@ function mysn_pre_start( $m ) {
 			'win'   => -1,
 			'rudo'  => array( 1, 1 ),
 			'clock' => array( 1, 1 ), // 0.71.0 hra na čas: chce ju hráč 1, hráč 2
-			'rlang' => array( mysn_pre_ulang( (int) $m['p1'] ), mysn_pre_ulang( (int) $m['p2'] ) ), // 0.72.0 jazyk Ruda
+			'rlang' => array( 'sk', 'sk' ), // 0.72.0 jazyk Ruda; 0.83.0 (Robo): predvolene slovenčina pre všetkých
 			'done'  => 0,
 			'brk'   => -1,
 		)
@@ -238,7 +238,7 @@ function mysn_rest_prematch( $req ) {
 	$rl = (string) $req->get_param( 'rlang' );
 	if ( in_array( $rl, array( 'sk', 'en' ), true ) ) {
 		if ( ! isset( $p['rlang'] ) ) {
-			$p['rlang'] = array( mysn_pre_ulang( (int) $m['p1'] ), mysn_pre_ulang( (int) $m['p2'] ) );
+			$p['rlang'] = array( 'sk', 'sk' ); // 0.83.0 predvolene slovenčina
 		}
 		$p['rlang'][ $me ] = $rl; // 0.72.0 jazyk Ruda
 	}

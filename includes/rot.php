@@ -1,10 +1,10 @@
 <?php
-/** Rotácia kontrol pre verziu 0.82.2 – generuje tools/rotate.mjs pri npm run build, needitovať ručne. */
+/** Rotácia kontrol pre verziu 0.83.0 – generuje tools/rotate.mjs pri npm run build, needitovať ručne. */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 function mysn_rot() {
-	return array( 'v' => '0.82.2', 'k' => 'sy', 'h' => 'X-Mysn-Q', 'j' => ':', 'nf' => 0, 'rv' => 1, 'ns' => 5 );
+	return array( 'v' => '0.83.0', 'k' => 'sy', 'h' => 'X-Mysn-S', 'j' => '~', 'nf' => 0, 'rv' => 0, 'ns' => 5 );
 }

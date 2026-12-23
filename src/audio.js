@@ -57,6 +57,12 @@ export class Sound {
 			return null;
 		}
 		let idx = c.urls.map((u, i) => i);
+		if (this.urlOk) {
+			idx = idx.filter((i) => this.urlOk(slot, c.urls[i])); // 0.83.0 (vulgárne repliky Ruda)
+			if (!idx.length) {
+				return null;
+			}
+		}
 		if (c.lang) {
 			const rudo = /^rudo-/.test(slot); // 0.61.0: Rudo podľa jazyka hry (sk / en), bez nahrávky v jazyku mlčí
 			const lg = rudo ? this.rudoLang || 'sk' : this.lang;

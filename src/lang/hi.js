@@ -1882,4 +1882,5 @@ export default {
 	'Vedie: {n} · {p} bodov': 'आगे: {n} · {p} अंक',
 	'Buď prvý na čele!': 'शीर्ष पर पहले बनें!',
 	'Vianočný turnaj – čím viac hráš, tým viac máš!': 'क्रिसमस टूर्नामेंट – जितना ज़्यादा खेलोगे, उतना ज़्यादा पाओगे!',
+	'Rudo: aj vulgárne hlášky': 'रूडो: अभद्र पंक्तियाँ भी',
 };

@@ -1900,4 +1900,5 @@ export default {
 	'Vedie: {n} · {p} bodov': 'Leader: {n} · {p} points',
 	'Buď prvý na čele!': 'Be the first at the top!',
 	'Vianočný turnaj – čím viac hráš, tým viac máš!': 'Christmas Tournament – the more you play, the more you get!',
+	'Rudo: aj vulgárne hlášky': 'Rudo: rude lines too',
 };

@@ -643,9 +643,12 @@ function mysn_rest_settle( $req ) {
 	if ( isset( $st['call'] ) && is_array( $st['call'] ) ) {
 		unset( $st['call']['rudo'] );
 	}
-	unset( $st['rudo_nx'], $st['rudo_seen'] );
+	unset( $st['rudo_nx'], $st['rudo_seen'], $st['rudo_x'] );
 	if ( function_exists( 'mysn_rudo_decide' ) ) {
-		list( $rr, $nx, $seen ) = mysn_rudo_decide( $m, $me, $prev, $st, $v );
+		list( $rr, $nx, $seen, $rx ) = array_pad( mysn_rudo_decide( $m, $me, $prev, $st, $v ), 4, null );
+		if ( is_array( $rx ) ) {
+			$st['rudo_x'] = $rx; // 0.83.0 počet vlastných viet Ruda v zápase, čas posledného posmešku
+		}
 		if ( $rr ) {
 			if ( is_array( $rr ) && function_exists( 'mysn_rudo_match_lang' ) ) {
 				$rr['lg'] = mysn_rudo_match_lang( $m ); // 0.66.4 jazyk Ruda podľa krajiny zápasu

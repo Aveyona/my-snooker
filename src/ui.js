@@ -806,6 +806,7 @@ export class UI {
 					<option value="sk">Slovenčina</option>
 					<option value="en">English</option>
 				</select></label>
+			<label class="mysn-check"><input type="checkbox" data-k="rudoVulgar"> ${_t('Rudo: aj vulgárne hlášky')}</label>
 			<p class="mysn-note">${_t('Keď sa hráči pred zápasom zhodnú (Rudo áno alebo nie, jazyk), platí ich voľba pre všetkých divákov.')}</p>
 			<label>${_t('Priestorový zvuk')}
 				<select data-k="sound3d">

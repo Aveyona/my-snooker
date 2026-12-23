@@ -34,6 +34,9 @@ function mysn_rudo_lines() {
 		'rudo-won'     => array( 'Rozhodujúci náskok', 'Súper už potrebuje snookery (po potlesku publika; najprv skúsi živý komentár).', "Tak, a je to doma. Ostatné je už len formalita.\nTeraz už môže súper len dúfať v zázrak.\nNo, tak toto sa už nedá dohnať ani na bicykli.\nSúper môže pomaly baliť tágo.\nA je vymaľované. Ja idem pre pivo, kým to dohrajú." ),
 		'rudo-gross'   => array( 'Grgnutie alebo prdnutie hráča', 'Hráč grgol alebo prdol (pohoršene a nahlas).', "Fuj! Tak toto snáď nie! Sme na štadióne, nie v krčme!\nNo fuj, ty prasa! Toto sa nerobí!\nČo to bolo?! Dajte mu niekto mätu!\nPreboha, tu sa nedá dýchať! Otvorte okná!\nTo je hanba! Za mojich čias by ho vyhodili!\nFuj! Aj moja svokra má lepšie spôsoby!" ),
 		'rudo-frame'   => array( 'Koniec framu', 'Koniec framu v zápase na viac framov.', "Frame je doma! Ideme ďalej.\nTak tento frame bol na nervy.\nJeden frame za nami, ešte nekončíme.\nKto by to bol povedal!" ),
+		// 0.83.0: nové situácie pre hlášky z balíka rudo-snooker (Robo 23. 12. 2026)
+		'rudo-slow'    => array( 'Pomalá hra', 'Hráč mieri dlho (pri hre na čas po 30 s, bez času po 60 s; najviac raz za úder, nie vždy).', "Udri už do tej gule!\nČo tam vymeriavaš?\nNa toto potrebujeme referendum?!\nČo čakáš, že ti guľa podpíše súhlas?!" ),
+		'rudo-mock'    => array( 'Posmešky', 'Občas po faule alebo minutí (najviac raz za 2,5 min): absurdné komentáre, cigareta, pivo.', "Ten mantinel dnes odohral lepší zápas ako obidvaja hráči!\nJa idem na cigaretu. Keby náhodou trafil, zavolajte ma!\nKto ide so mnou na pivo? Toto nemá budúcnosť!" ),
 		'rudo-match'   => array( 'Koniec zápasu (náhrada)', 'Koniec zápasu. Najprv skúsi živý komentár cez AI, tento zvuk hrá, keď sa nepodarí.', "A je to! Gratulujem víťazovi!\nKoniec! Ideme na pivo!\nTo bol zápas, aký sa len tak nevidí!\nTak, a teraz domov. Ale bolo to krásne." ),
 	);
 }
@@ -152,7 +155,7 @@ function mysn_rudo_mood( $what ) {
 	$m    = array(
 		'century' => 'excited', 'break50' => 'excited', '50' => 'excited', 'match' => 'excited', 'frame' => 'excited', 'nice' => 'excited', 'start' => 'excited', 'pot' => 'laugh',
 		'foul' => 'annoyed', 'white' => 'laugh', 'foullead' => 'laugh', 'miss' => 'sad', 'edge' => 'sad',
-		'snookers' => 'tense', 'frameball' => 'tense', 'won' => 'laugh', 'in' => 'excited', 'lastred' => 'tense', 'black' => 'tense', 'hang' => 'laugh', 'cushion' => 'sad', 'cluster' => 'annoyed', 'gross' => 'annoyed',
+		'snookers' => 'tense', 'frameball' => 'tense', 'won' => 'laugh', 'in' => 'excited', 'lastred' => 'tense', 'black' => 'tense', 'hang' => 'laugh', 'cushion' => 'sad', 'cluster' => 'annoyed', 'gross' => 'annoyed', 'slow' => 'annoyed', 'mock' => 'annoyed',
 	);
 	return $m[ $what ] ?? '';
 }
@@ -350,8 +353,12 @@ add_action(
  */
 function mysn_rudo_decide( $m, $me, $prev, $st, $v ) {
 	$seen = isset( $prev['rudo_seen'] ) && is_array( $prev['rudo_seen'] ) ? array_values( array_map( 'strval', $prev['rudo_seen'] ) ) : array();
+	// 0.83.0 (Robo): vlastné (živé) vety Ruda cez AI a ElevenLabs najmenej 3 a najviac 5 za zápas, ostatné z nahrávok
+	$rx = isset( $prev['rudo_x'] ) && is_array( $prev['rudo_x'] ) ? $prev['rudo_x'] : array();
+	$ln = (int) ( $rx['ln'] ?? 0 );
+	$mt = (int) ( $rx['mt'] ?? 0 );
 	if ( empty( $m['league'] ) || ! is_array( $st ) || empty( $st['rules']['scores'] ) ) {
-		return array( null, null, $seen );
+		return array( null, null, $seen, $rx );
 	}
 	$cfg  = function_exists( 'mysn_crowd' ) ? mysn_crowd() : array();
 	$rf   = array( 'low' => 0.5, 'high' => 1.7 )[ $cfg['rudo_freq'] ?? 'mid' ] ?? 1;
@@ -393,11 +400,19 @@ function mysn_rudo_decide( $m, $me, $prev, $st, $v ) {
 			$extra
 		);
 	};
-	$live = function ( $ev, $w, $fb, $t, $extra = array(), $x = 1 ) use ( $ctx ) {
-		return array( 'l' => $ev, 'd' => $ctx( $w, $extra ), 'f' => $fb, 't' => $t, 'x' => $x );
-	};
 	$pool = function ( $slot, $t ) {
 		return array( 'p' => $slot, 't' => $t, 'v' => wp_rand( 0, 999999 ) );
+	};
+	$live = function ( $ev, $w, $fb, $t, $extra = array(), $x = 1 ) use ( $ctx, $pool, &$ln ) {
+		if ( $ln >= 5 ) {
+			return $pool( $fb, $t ); // 0.83.0: limit 5 vlastných viet za zápas – nahrávka
+		}
+		++$ln;
+		return array( 'l' => $ev, 'd' => $ctx( $w, $extra ), 'f' => $fb, 't' => $t, 'x' => $x );
+	};
+	// 0.83.0: kým Rudo nepovedal 3 vlastné vety, vymyslí si ju pri zaujímavej chvíli skoro vždy, potom občas (do 5)
+	$want = function ( $q ) use ( &$ln, $rnd, $maybe ) {
+		return $ln < 3 ? $rnd() < 0.8 : ( $ln < 5 && $maybe( $q ) );
 	};
 	// spadnuté gule: od overovača (s mantinelmi), inak z rozdielu gúľ pred a po údere
 	$pots  = array();
@@ -439,27 +454,33 @@ function mysn_rudo_decide( $m, $me, $prev, $st, $v ) {
 		$r = $live( 'break50', $me, 'rudo-50', 2200, array( 'brk' => $brk ) );
 	} elseif ( ! empty( $c['foul'] ) ) {
 		$fb = $white ? 'rudo-white' : 'rudo-foul';
-		if ( $lead >= 20 && $maybe( 0.6 ) ) {
+		if ( $lead >= 20 && $want( 0.6 ) ) {
 			$r = $live( 'foullead', $me, 'rudo-foul', 2600, array( 'pts' => $c['foul'] ), 0 );
 		} else {
-			$r = $maybe( 0.45 ) ? $live( $white ? 'white' : 'foul', $me, $fb, 2600, array( 'pts' => $c['foul'] ), 0 ) : $pool( $fb, 2600 );
+			$r = $want( 0.45 ) ? $live( $white ? 'white' : 'foul', $me, $fb, 2600, array( 'pts' => $c['foul'] ), 0 ) : $pool( $fb, 2600 );
 		}
-	} elseif ( isset( $c['snk'] ) && ! in_array( $fm . 's' . $c['snk'], $seen, true ) && $maybe( 0.6 ) ) {
+	} elseif ( isset( $c['snk'] ) && ! in_array( $fm . 's' . $c['snk'], $seen, true ) && $want( 0.6 ) ) {
 		$seen[] = $fm . 's' . $c['snk'];
 		$r      = $live( 'snookers', $c['snk'], 'rudo-miss', 2600, array(), 0 );
-	} elseif ( isset( $c['fb'] ) && ! in_array( $fm . 'f' . $c['fb'], $seen, true ) && $maybe( 0.5 ) ) {
+	} elseif ( isset( $c['fb'] ) && ! in_array( $fm . 'f' . $c['fb'], $seen, true ) && $want( 0.5 ) ) {
 		$seen[] = $fm . 'f' . $c['fb'];
 		$r      = $live( 'frameball', $c['fb'], 'rudo-nice', 2400, array(), 0 );
 	} elseif ( in_array( true, $pots, true ) || ( $pots && $brk >= 20 && $maybe( 0.15 ) ) ) {
-		$r = $maybe( 0.45 ) ? $live( 'nice', $me, 'rudo-nice', 1800, array( 'brk' => $brk ), 0 ) : $pool( 'rudo-nice', 1800 );
+		$r = $want( 0.45 ) ? $live( 'nice', $me, 'rudo-nice', 1800, array( 'brk' => $brk ), 0 ) : $pool( 'rudo-nice', 1800 );
 	} elseif ( ! $pots ) {
 		if ( mysn_rudo_balls_edge( $st['balls'] ?? null ) ) {
-			$r = $maybe( 0.45 ) ? $live( 'edge', $me, 'rudo-edge', 1500, array(), 0 ) : $pool( 'rudo-edge', 1500 );
+			$r = $want( 0.45 ) ? $live( 'edge', $me, 'rudo-edge', 1500, array(), 0 ) : $pool( 'rudo-edge', 1500 );
 		} elseif ( $maybe( 0.5 ) ) {
 			$r = $pool( 'rudo-miss', 1500 );
 		}
 	} elseif ( $maybe( 0.4 ) ) {
 		$r = $pool( 'rudo-pot', 1600 ); // bežná potopená guľa: často, ale nie pri každej
+	}
+	// 0.83.0: posmešok (cigareta, pivo, absurdné komentáre) občas namiesto repliky po faule alebo minutí,
+	// najviac raz za 2,5 minúty
+	if ( is_array( $r ) && isset( $r['p'] ) && in_array( $r['p'], array( 'rudo-foul', 'rudo-miss', 'rudo-white' ), true ) && time() - $mt > 150 && $rnd() < min( 0.9, 0.35 * $rf ) ) {
+		$r['p'] = 'rudo-mock';
+		$mt     = time();
 	}
 	// zaujímavé rozloženie gúľ po údere: raz za frame pre každú situáciu
 	$y = mysn_rudo_layout( $st['balls'] ?? null, $fm, $seen );
@@ -470,7 +491,15 @@ function mysn_rudo_decide( $m, $me, $prev, $st, $v ) {
 	}
 	// výkrik „Je tam!“ pri ďalšom údere, keď spadne guľa
 	$nx = array( 'on' => $rnd() < min( 0.95, 0.35 * $rf ), 'v' => wp_rand( 0, 999999 ) );
-	return array( $r ?: null, $nx, array_slice( $seen, -40 ) );
+	return array(
+		$r ?: null,
+		$nx,
+		array_slice( $seen, -40 ),
+		array(
+			'ln' => $ln,
+			'mt' => $mt,
+		),
+	);
 }
 
 /** Jamky hracej plochy (ako src/physics.js POCKETS). */
@@ -594,4 +623,41 @@ add_action(
 			)
 		);
 	}
+);
+
+/*
+ * 0.83.0 (Robo 23. 12. 2026): nové hlášky Ruda (balík rudo-snooker, súbory novy-sk-NNN[-vulg].mp3) nahradia
+ * staré slovenské repliky v situáciách, kde nové sú; anglické repliky a situácie bez nových hlášok ostávajú.
+ * Staré súbory sa nemažú, len vypnú (dajú sa zapnúť v Zvukoch). Spustí sa raz, keď sú nové súbory na serveri.
+ */
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'mysn_rudo_new830' ) || ! function_exists( 'mysn_sound_own' ) ) {
+			return;
+		}
+		list( $dir ) = mysn_sound_store( 'rudo-miss' );
+		if ( ! glob( $dir . '/novy-sk-*.mp3' ) ) {
+			return;
+		}
+		if ( ! add_option( 'mysn_rudo_new830', time(), '', false ) ) {
+			return;
+		}
+		$saved = get_option( 'mysn_sounds', array() );
+		$saved = is_array( $saved ) ? $saved : array();
+		foreach ( array( 'rudo-miss', 'rudo-foul', 'rudo-white', 'rudo-nice', 'rudo-century', 'rudo-frame', 'rudo-match' ) as $slot ) {
+			foreach ( mysn_sound_own( $slot ) as $f ) {
+				if ( 0 === strpos( $f['name'], 'novy-' ) || 'en' === mysn_sound_lang( $f['name'] ) ) {
+					continue;
+				}
+				$saved[ $slot ]                               = isset( $saved[ $slot ] ) && is_array( $saved[ $slot ] ) ? $saved[ $slot ] : array();
+				$saved[ $slot ]['fm']                         = isset( $saved[ $slot ]['fm'] ) && is_array( $saved[ $slot ]['fm'] ) ? $saved[ $slot ]['fm'] : array();
+				$k                                            = 'own:' . $f['name'];
+				$saved[ $slot ]['fm'][ $k ]                   = isset( $saved[ $slot ]['fm'][ $k ] ) && is_array( $saved[ $slot ]['fm'][ $k ] ) ? $saved[ $slot ]['fm'][ $k ] : array();
+				$saved[ $slot ]['fm'][ $k ]['on']             = 0;
+			}
+		}
+		update_option( 'mysn_sounds', $saved );
+	},
+	25
 );

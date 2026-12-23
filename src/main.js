@@ -87,7 +87,7 @@ function lowSideFor(v, user) {
 
 function loadSettings() {
 	const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-	const def = { tableDetail: 'fine', notifySnd: true, lines: false, quality: mobile ? 'low' : 'high', volume: 0.8, volTable: 1, volRoom: 1, volCrowd: 1, volRudo: 1, rudoOn: 'on', rudoLangPref: 'auto', rackLed: 'warm', chatMode: 'show', tvOn: true, sound3d: 'hrtf', refLang: 'en', respot: true, contact: true, contactPos: 'topright', camSide: 'hand', afterShot: 'follow', oppCam: 'follow', camera: 'cue', cue: 'club' };
+	const def = { tableDetail: 'fine', notifySnd: true, lines: false, quality: mobile ? 'low' : 'high', volume: 0.8, volTable: 1, volRoom: 1, volCrowd: 1, volRudo: 1, rudoOn: 'on', rudoLangPref: 'auto', rudoVulgar: true, rackLed: 'warm', chatMode: 'show', tvOn: true, sound3d: 'hrtf', refLang: 'en', respot: true, contact: true, contactPos: 'topright', camSide: 'hand', afterShot: 'follow', oppCam: 'follow', camera: 'cue', cue: 'club' };
 	try {
 		const raw = window.localStorage.getItem(STORE);
 		if (raw) {
@@ -4473,6 +4473,13 @@ export function start(root, config = {}) {
 			if (k === 'tableDetail') {
 				table.setDetail(v !== 'simple');
 			}
+			if (k === 'rudoVulgar') {
+				for (const s of Object.keys(sound._gp || {})) {
+					if (/^rudo-/.test(s)) {
+						delete sound._gp[s]; // 0.83.0: repliky Ruda sa načítajú znova (s vulgárnymi alebo bez)
+					}
+				}
+			}
 			if (k === 'quality') {
 				ui.toast(_t('Kvalita grafiky sa zmení po obnovení stránky (F5).'));
 			}
@@ -6594,6 +6601,8 @@ export function start(root, config = {}) {
 		const b = typeof pick === 'number' ? list[Math.abs(Math.floor(pick)) % list.length] : list.reduce((a, x) => (x.duration > a.duration ? x : a), list[0]);
 		crowdBusy.until = Math.max(crowdBusy.until, Date.now() + Math.min(12, b.duration) * 1000 - 600);
 	};
+	// 0.83.0: vulgárne hlášky Ruda (súbory …-vulg.mp3) len s nastavením „Rudo: aj vulgárne hlášky“
+	sound.urlOk = (slot, u) => !/^rudo-/.test(slot) || settings.rudoVulgar !== false || !/-vulg\./i.test(u);
 	const rudo = (() => {
 		let last = 0;
 		const pos = () => (stadium.rudoPos ? stadium.rudoPos() : { x: 0, y: 1.2, z: 3 }); // 3. rad v strede na strane rozhodcu
@@ -6800,6 +6809,29 @@ export function start(root, config = {}) {
 		};
 		/** Grgnutie alebo prdnutie hráča: pohoršená replika (rovnaký variant u všetkých). */
 		const gross = (v) => play('rudo-gross', 1900, true, v);
+		// 0.83.0 (Robo): pomalá hra – hráč mieri dlho (pri hre na čas po 30 s, bez času po 60 s), Rudo zahučí;
+		// raz za úder a len pri polovici úderov (podľa čísla úderu, rovnako u všetkých)
+		let slowKey = '';
+		setInterval(() => {
+			const m = game.match;
+			const sp = game.spectating;
+			const ta = m ? m.turnAt : sp ? watchTurnAt : 0;
+			const mid = m ? m.id : sp ? sp.id : 0;
+			const seq = m ? m.seq : watchScreen ? watchScreen.seq || 0 : 0;
+			if (!ta || !mid || game.state === 'moving' || !(m ? m.league : sp && sp.kind === 'league') || (m && m.rules && m.rules.over)) {
+				return;
+			}
+			const soft = m ? !!m.soft : !!(watchScreen && watchScreen.soft);
+			const key = mid + ':' + ta;
+			if (key === slowKey || (Date.now() - ta) / 1000 < (soft ? 60 : 30)) {
+				return;
+			}
+			slowKey = key;
+			const h = (Math.floor(ta / 1000) * 7919 + mid) % 2;
+			if (h === 0 && Date.now() - last > 8000) {
+				play('rudo-slow', 0, false, Math.floor(ta / 1000) + seq);
+			}
+		}, 1000);
 		return { exec, fetchCall, start, potNow, gross };
 	})();
 	game.decorateCall = (c, st) => {
