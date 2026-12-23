@@ -17,6 +17,66 @@ add_action(
 );
 
 /** Ukončí aktuálnu sezónu a založí novú na $months mesiacov. $test = bez majstra a bez prenesenia poradia. */
+/**
+ * 0.81.0: začne sezónu s vlastným názvom, koncom a pravidlami (mode, felt). Aktuálna sezóna sa riadne
+ * uzavrie (konečné poradie a majster), hráči sa prenesú s bodmi podľa nových pravidiel.
+ */
+function mysn_season_begin( $name, $end, $mode, $felt ) {
+	global $wpdb;
+	$t   = mysn_table( 'seasons' );
+	$lt  = mysn_table( 'league' );
+	$old = $wpdb->get_row( "SELECT * FROM $t WHERE status = 'active' ORDER BY id DESC LIMIT 1", ARRAY_A ); // phpcs:ignore
+	$now = time();
+	if ( $old ) {
+		mysn_season_finish( $old );
+		$wpdb->update( $t, array( 'ends' => $now ), array( 'id' => (int) $old['id'] ) );
+	}
+	$wpdb->insert(
+		$t,
+		array(
+			'name'    => $name,
+			'started' => $now,
+			'ends'    => (int) $end,
+			'status'  => 'active',
+			'clock'   => mysn_clock_last(),
+		)
+	);
+	$id = (int) $wpdb->insert_id;
+	mysn_season_set_opts(
+		$id,
+		array(
+			'mode' => $mode,
+			'felt' => $felt,
+		)
+	);
+	if ( $old ) {
+		$wpdb->query( $wpdb->prepare( "INSERT INTO $lt (season_id, user_id, points, seed, updated) SELECT %d, user_id, %d, final_rank, %d FROM $lt WHERE season_id = %d", $id, mysn_season_start_points( $id ), $now, (int) $old['id'] ) ); // phpcs:ignore
+	}
+	return $id;
+}
+
+/*
+ * 0.81.0 (Robo 23. 12. 2026): Vianočná sezóna – krátka sezóna do 6. 1. 2027 (Traja králi). Body od nuly, víťaz si
+ * pripíše, koľko nahral, najviac bodov vyhráva; súkno na štadióne zelené. Spustí sa raz po nahratí verzie.
+ */
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'mysn_xmas2026' ) ) {
+			return;
+		}
+		$end = ( new DateTime( '2027-01-06 23:59:59', new DateTimeZone( 'Europe/Bratislava' ) ) )->getTimestamp();
+		if ( time() >= $end ) {
+			return;
+		}
+		if ( ! add_option( 'mysn_xmas2026', time(), '', false ) ) {
+			return; // iná požiadavka ju práve spúšťa
+		}
+		mysn_season_begin( 'Vianočná sezóna 2026', $end, 'gain', 'green' );
+	},
+	20
+);
+
 function mysn_season_restart( $test, $months ) {
 	global $wpdb;
 	$t   = mysn_table( 'seasons' );
@@ -45,7 +105,7 @@ function mysn_season_restart( $test, $months ) {
 	$id = (int) $wpdb->insert_id;
 	if ( $old ) {
 		// všetci hráči zo 147 bodov; pri riadnom konci poradie medzi nimi podľa konečného poradia, po teste bez poradia
-		$wpdb->query( $wpdb->prepare( "INSERT INTO $lt (season_id, user_id, points, seed, updated) SELECT %d, user_id, %d, " . ( $test ? '999999' : 'final_rank' ) . ", %d FROM $lt WHERE season_id = %d", $id, MYSN_LEAGUE_START, $now, (int) $old['id'] ) ); // phpcs:ignore
+		$wpdb->query( $wpdb->prepare( "INSERT INTO $lt (season_id, user_id, points, seed, updated) SELECT %d, user_id, %d, " . ( $test ? '999999' : 'final_rank' ) . ", %d FROM $lt WHERE season_id = %d", $id, mysn_season_start_points( $id ), $now, (int) $old['id'] ) ); // phpcs:ignore
 	}
 	return $id;
 }

@@ -1886,4 +1886,11 @@ export default {
 	'Nestihol si vybrať – žreb prehrávaš.': 'You did not choose in time – you lose the draw.',
 	'{n} nestihol vybrať – žreb vyhrávaš.': '{n} did not choose in time – you win the draw.',
 	'Zostáva {n} s – kto nestihne vybrať, prehrá žreb.': '{n} s left – whoever does not choose in time loses the draw.',
+	'Vianočná sezóna: každý hráč začína s 0 bodmi.': 'Christmas season: every player starts with 0 points.',
+	'Víťaz si pripíše toľko bodov, koľko nahral vo frame. Porazený nestráca nič.': 'The winner adds as many points as they scored in the frame. The loser loses nothing.',
+	'Vyhráva, kto má na konci sezóny najviac bodov.': 'Whoever has the most points at the end of the season wins.',
+	'Krátka vianočná sezóna do 6. 1. 2027, potom začne bežná sezóna.': 'A short Christmas season until 6 January 2027, then a regular season begins.',
+	'Vianočná sezóna: každý začína s 0 bodmi, víťaz si pripíše toľko bodov, koľko nahral, porazený nestráca nič. Vyhráva, kto má najviac bodov.': 'Christmas season: everyone starts with 0 points, the winner adds the points they scored, the loser loses nothing. Most points wins.',
+	'{s}, do konca {n} dní. Po registrácii začínaš s 0 bodmi a môžeš vyzývať hráčov.': '{s}, {n} days left. After registering you start with 0 points and can challenge players.',
+	'Ligová partia: víťaz si pripíše body, ktoré nahral': 'League match: the winner adds the points they scored',
 };

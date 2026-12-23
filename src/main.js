@@ -795,7 +795,7 @@ export function start(root, config = {}) {
 	let tut = null; // 0.49.0 tutoriál (zelený stôl v herni)
 	const updateFelt = () => {
 		const sp = game.spectating;
-		const want = tut && tut.active ? 'green' : venue === 'league' ? 'blue' : venue === 'alley' ? (settings.alleyScribble === false ? 'green' : 'street') : sp ? (sp.kind === 'solo' ? 'green' : 'red') : (!game.match && !game.solo) || (game.match && game.match.training) ? 'red' : 'green';
+		const want = tut && tut.active ? 'green' : venue === 'league' ? config.lfelt || 'blue' : venue === 'alley' ? (settings.alleyScribble === false ? 'green' : 'street') : sp ? (sp.kind === 'solo' ? 'green' : 'red') : (!game.match && !game.solo) || (game.match && game.match.training) ? 'red' : 'green';
 		if (want !== feltNow) {
 			feltNow = want;
 			table.setFelt(want);
@@ -4493,6 +4493,7 @@ export function start(root, config = {}) {
 		onSpin: (side, top) => (spin = { side, top }),
 		onElev: (deg) => setLift(deg),
 	});
+	ui.lmode = config.lmode || 'transfer'; // 0.81.0 počítanie bodov ligy v aktuálnej sezóne (pravidlá v kancelárii)
 	// 0.70.0: server s fyzikou dlhšie neodpovedá (úder čaká)
 	onSimWait((on) => {
 		if (on) {

@@ -21,6 +21,38 @@ const MYSN_LEAGUE_RESIGN_MIN = 30;
 const MYSN_LEAGUE_SYMBOLIC = 1; // výhra nad hráčom s 0 a menej bodmi
 
 /**
+ * 0.81.0: spôsob počítania bodov a farba súkna podľa sezóny (option mysn_season_opts, kľúč = id sezóny).
+ * mode 'transfer' = pôvodné (štart 147, body sa presúvajú od porazeného), 'gain' = vianočná sezóna
+ * (štart 0, víťaz si pripíše, koľko nahral, porazený nestráca nič; vyhráva, kto má najviac bodov).
+ * felt = farba súkna na štadióne ('blue' pôvodne, 'green' vo vianočnej sezóne).
+ */
+function mysn_season_opts( $sid = 0 ) {
+	if ( ! $sid ) {
+		$s   = mysn_season_current();
+		$sid = (int) $s['id'];
+	}
+	$all = get_option( 'mysn_season_opts', array() );
+	$o   = is_array( $all ) && isset( $all[ (int) $sid ] ) && is_array( $all[ (int) $sid ] ) ? $all[ (int) $sid ] : array();
+	return array(
+		'mode' => isset( $o['mode'] ) && 'gain' === $o['mode'] ? 'gain' : 'transfer',
+		'felt' => isset( $o['felt'] ) && in_array( $o['felt'], array( 'blue', 'green', 'red' ), true ) ? $o['felt'] : 'blue',
+	);
+}
+
+/** Uloží nastavenia sezóny (mode, felt). */
+function mysn_season_set_opts( $sid, $o ) {
+	$all                 = get_option( 'mysn_season_opts', array() );
+	$all                 = is_array( $all ) ? $all : array();
+	$all[ (int) $sid ] = $o;
+	update_option( 'mysn_season_opts', $all, false );
+}
+
+/** Body na štarte sezóny podľa spôsobu počítania. */
+function mysn_season_start_points( $sid ) {
+	return 'gain' === mysn_season_opts( $sid )['mode'] ? 0 : MYSN_LEAGUE_START;
+}
+
+/**
  * Liga podľa poradia (1 = najlepšia). Do 70 hráčov podľa podielu: 1. liga horných 10 %, 2. liga ďalších 20 %,
  * 3. liga ďalších 30 %, 4. liga zvyšok (v každej aspoň jeden hráč). Nad 70 hráčov pevné hranice: top 10,
  * 11. až 30., 31. až 70., ostatní.
@@ -50,7 +82,11 @@ function mysn_league_of_rank( $rank, $total = 0 ) {
 /** Názov sezóny podľa rokov začiatku a konca (Sezóna 2026/27). */
 /** Názov sezóny pre hru v jazyku hráča (uložený je po slovensky: Sezóna 2026/27). */
 function mysn_season_out( $name ) {
-	return function_exists( 'mysn_lang' ) && 'sk' !== mysn_lang() ? preg_replace( '/^Sezóna /u', 'hi' === mysn_lang() ? 'सीज़न ' : 'Season ', (string) $name ) : $name;
+	if ( function_exists( 'mysn_lang' ) && 'sk' !== mysn_lang() ) {
+		$name = preg_replace( '/^Vianočná sezóna /u', 'hi' === mysn_lang() ? 'क्रिसमस सीज़न ' : 'Christmas season ', (string) $name ); // 0.81.0
+		return preg_replace( '/^Sezóna /u', 'hi' === mysn_lang() ? 'सीज़न ' : 'Season ', (string) $name );
+	}
+	return $name;
 }
 
 function mysn_season_name( $start, $end ) {
@@ -178,7 +214,7 @@ function mysn_league_join( $uid ) {
 	global $wpdb;
 	$s  = mysn_season_current();
 	$lt = mysn_table( 'league' );
-	$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $lt (season_id, user_id, points, updated) VALUES (%d, %d, %d, %d)", $s['id'], $uid, MYSN_LEAGUE_START, time() ) ); // phpcs:ignore
+	$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $lt (season_id, user_id, points, updated) VALUES (%d, %d, %d, %d)", $s['id'], $uid, mysn_season_start_points( (int) $s['id'] ), time() ) ); // phpcs:ignore
 }
 
 /** Poradie a liga hráča v aktuálnej sezóne (null, ak v lige nie je). */
@@ -255,6 +291,16 @@ function mysn_league_apply( $m, $winner, $points, $resign = false, $best = array
 	$pts = max( 0, (int) $points );
 	if ( $resign ) {
 		$pts = max( $pts, MYSN_LEAGUE_RESIGN_MIN );
+	}
+	if ( 'gain' === mysn_season_opts( $sid )['mode'] ) {
+		// 0.81.0 vianočná sezóna: víťaz si pripíše, koľko nahral (pri vzdaní najmenej 30, inak aspoň 1), porazený nestráca
+		$pts = max( MYSN_LEAGUE_SYMBOLIC, $pts );
+		$now = time();
+		$wi  = (int) $winner === (int) $m['p1'] ? 0 : 1;
+		$wpdb->query( $wpdb->prepare( "UPDATE $lt SET points = points + %d, wins = wins + 1, best = GREATEST(best, %d), updated = %d WHERE season_id = %d AND user_id = %d", $pts, (int) ( $best[ $wi ] ?? 0 ), $now, $sid, $winner ) ); // phpcs:ignore
+		$wpdb->query( $wpdb->prepare( "UPDATE $lt SET losses = losses + 1, best = GREATEST(best, %d), updated = %d WHERE season_id = %d AND user_id = %d", (int) ( $best[ 1 - $wi ] ?? 0 ), $now, $sid, $loser ) ); // phpcs:ignore
+		$wpdb->update( mysn_table( 'matches' ), array( 'delta' => $pts ), array( 'id' => (int) $m['id'] ) );
+		return $pts;
 	}
 	// víťaz z nižšej ligy (väčšie číslo) porazil silnejšieho
 	if ( (int) $rw['league'] > (int) $rl['league'] ) {
@@ -434,6 +480,7 @@ function mysn_rest_league( $req ) {
 			'started'  => (int) $s['started'],
 			'ends'     => (int) $s['ends'],
 			'daysLeft' => max( 0, (int) ceil( ( (int) $s['ends'] - time() ) / DAY_IN_SECONDS ) ),
+			'mode'     => mysn_season_opts( (int) $s['id'] )['mode'], // 0.81.0
 		),
 		'me'      => $me ? mysn_league_row( $me, $uid ) : null,
 		'players' => count( $ranked ),

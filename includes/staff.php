@@ -178,7 +178,7 @@ function mysn_rest_staff_reset( $req ) {
 	$wpdb->update(
 		mysn_table( 'league' ),
 		array(
-			'points'  => MYSN_LEAGUE_START,
+			'points'  => mysn_season_start_points( (int) $s['id'] ),
 			'wins'    => 0,
 			'losses'  => 0,
 			'updated' => time(),

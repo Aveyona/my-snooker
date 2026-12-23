@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.81.0', '23. 12. 2026', 'Vianočná sezóna 2026 (do 6. 1. 2027): Sezóna 2026/27 sa riadne uzavrela (konečné poradie a majster v archíve) a začala krátka vianočná sezóna. Body od nuly, víťaz si pripíše toľko bodov, koľko nahral (pri vzdaní najmenej 30), porazený nestráca nič, vyhráva najviac bodov. Súkno na štadióne je zelené namiesto modrého. Po skončení začne bežná sezóna (147 bodov, modré súkno). Pravidlá v kancelárii a v rebríčku podľa sezóny.' ),
 		array( '0.80.4', '21. 12. 2026', 'Diváci tlieskajú spolu so zvukom potlesku a ovácií – v herni, na štadióne (aj Rudo a online diváci) a v Uličke ľudia okolo stola – tak dlho, ako trvá nahrávka (nie všetci prestanú naraz). Predtým tlieskali len krátko pri potopenej guli, nezávisle od zvuku. Pri vypnutom potlesku ostáva krátke tlieskanie pri potopenej guli.' ),
 		array( '0.80.3', '21. 12. 2026', 'Žreb pred zápasom: kto do 15 s nevyberie kameň, papier alebo nožnice, prehrá žreb (súper si vyberie, kto rozbíja); keď nestihnú obaja, rozhodne náhoda. Hra to oznámi obom.' ),
 		array( '0.80.2', '21. 12. 2026', 'Žreb pred zápasom (kameň, papier, nožnice) rýchlejšie: na výber 15 s (predtým 40), víťaz žrebu má na rozhodnutie, kto rozbíja, 10 s (predtým 20), stav žrebu sa obnovuje každých 0,8 s (predtým 1,5 s).' ),

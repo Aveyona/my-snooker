@@ -1868,4 +1868,11 @@ export default {
 	'Nestihol si vybrať – žreb prehrávaš.': 'आप समय पर नहीं चुन पाए – आप टॉस हार गए।',
 	'{n} nestihol vybrať – žreb vyhrávaš.': '{n} समय पर नहीं चुन पाए – आप टॉस जीत गए।',
 	'Zostáva {n} s – kto nestihne vybrať, prehrá žreb.': '{n} सेकंड बाकी – जो समय पर नहीं चुनेगा, वह टॉस हारेगा।',
+	'Vianočná sezóna: každý hráč začína s 0 bodmi.': 'क्रिसमस सीज़न: हर खिलाड़ी 0 अंकों से शुरू करता है।',
+	'Víťaz si pripíše toľko bodov, koľko nahral vo frame. Porazený nestráca nič.': 'विजेता को फ़्रेम में बनाए गए अंक मिलते हैं। हारने वाला कुछ नहीं खोता।',
+	'Vyhráva, kto má na konci sezóny najviac bodov.': 'सीज़न के अंत में सबसे अधिक अंक वाला जीतता है।',
+	'Krátka vianočná sezóna do 6. 1. 2027, potom začne bežná sezóna.': '6 जनवरी 2027 तक छोटा क्रिसमस सीज़न, फिर सामान्य सीज़न शुरू होगा।',
+	'Vianočná sezóna: každý začína s 0 bodmi, víťaz si pripíše toľko bodov, koľko nahral, porazený nestráca nič. Vyhráva, kto má najviac bodov.': 'क्रिसमस सीज़न: सभी 0 अंकों से शुरू करते हैं, विजेता अपने बनाए अंक जोड़ता है, हारने वाला कुछ नहीं खोता। सबसे अधिक अंक वाला जीतता है।',
+	'{s}, do konca {n} dní. Po registrácii začínaš s 0 bodmi a môžeš vyzývať hráčov.': '{s}, {n} दिन बाकी। पंजीकरण के बाद आप 0 अंकों से शुरू करते हैं और खिलाड़ियों को चुनौती दे सकते हैं।',
+	'Ligová partia: víťaz si pripíše body, ktoré nahral': 'लीग मैच: विजेता अपने बनाए अंक जोड़ता है',
 };
