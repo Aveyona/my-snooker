@@ -466,6 +466,38 @@ function mysn_rest_league( $req ) {
 	$s      = mysn_season_current();
 	$ranked = mysn_league_ranked( $s['id'] );
 	$me     = mysn_player( $uid ) ? mysn_league_me( $uid, $ranked ) : null; // neregistrovaný v lige nie je
+	$all    = $ranked; // všetci registrovaní (vyzývanie hráčov online)
+	if ( 'gain' === mysn_season_opts( (int) $s['id'] )['mode'] ) {
+		// 0.82.1 (Robo): vo vianočnej sezóne sa v tabuľkách neukazujú hráči s 0 bodmi; poradie a ligy len medzi
+		// hráčmi s bodmi, hráč bez bodov je „za nimi“
+		$vis = array_values(
+			array_filter(
+				$ranked,
+				function ( $r ) {
+					return (int) $r['points'] > 0;
+				}
+			)
+		);
+		$nv  = count( $vis );
+		foreach ( $vis as $i => &$r ) {
+			$r['rank']   = $i + 1;
+			$r['league'] = mysn_league_of_rank( $i + 1, $nv );
+		}
+		unset( $r );
+		if ( $me ) {
+			if ( (int) $me['points'] > 0 ) {
+				foreach ( $vis as $r ) {
+					if ( (int) $r['user_id'] === (int) $uid ) {
+						$me = $r;
+					}
+				}
+			} else {
+				$me['rank']   = $nv + 1;
+				$me['league'] = $nv ? mysn_league_of_rank( $nv + 1, $nv + 1 ) : 1;
+			}
+		}
+		$ranked = $vis;
+	}
 	$leagues = array( 1 => array(), 2 => array(), 3 => array(), 4 => array() );
 	foreach ( $ranked as $r ) {
 		if ( count( $leagues[ $r['league'] ] ) < 50 || (int) $r['user_id'] === $uid ) {
@@ -476,8 +508,11 @@ function mysn_rest_league( $req ) {
 	$pt   = mysn_table( 'presence' );
 	$live = array();
 	$byid = array();
-	foreach ( $ranked as $r ) {
+	foreach ( $all as $r ) {
 		$byid[ (int) $r['user_id'] ] = $r;
+	}
+	foreach ( $ranked as $r ) {
+		$byid[ (int) $r['user_id'] ] = $r; // 0.82.1: hráči s bodmi s poradím medzi nimi
 	}
 	foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT user_id, state FROM $pt WHERE seen >= %d AND user_id <> %d AND state <> 'away' ORDER BY seen DESC LIMIT 50", time() - MYSN_LIVE, $uid ), ARRAY_A ) as $p ) { // phpcs:ignore
 		$u  = (int) $p['user_id'];
@@ -504,7 +539,7 @@ function mysn_rest_league( $req ) {
 			'mode'     => mysn_season_opts( (int) $s['id'] )['mode'], // 0.81.0
 		),
 		'me'      => $me ? mysn_league_row( $me, $uid ) : null,
-		'players' => count( $ranked ),
+		'players' => count( $all ),
 		'leagues' => $leagues,
 		'live'    => $live,
 	);
