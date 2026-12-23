@@ -432,6 +432,10 @@ function mysn_match_begin( $m ) {
 		// 0.44.0: pri partii sa najprv žrebuje (kameň, papier, nožnice), správu o rozbíjaní zloží hra v jazyku hráča
 		'msg'    => 'training' !== $m['kind'] ? '' : ( 'training' === $m['kind'] ? 'Spoločný tréning začína, rozbíja ' : ( mysn_kind_frames( $m['kind'] ) > 1 ? 'Partia na ' . mysn_kind_frames( $m['kind'] ) . ( 3 === mysn_kind_frames( $m['kind'] ) ? ' framy' : ' framov' ) . ' začína, 1. frame rozbíja ' : 'Partia začína, rozbíja ' ) ) . mysn_user( $m['p1'] )['name'] . '.',
 	);
+	// 0.84.0 (Robo): vianočný turnaj – body za faul sa odpočítajú faulujúcemu (aj do mínusu), súper nedostane nič
+	if ( ! empty( $m['league'] ) && function_exists( 'mysn_season_opts' ) && 'gain' === mysn_season_opts( ! empty( $m['season_id'] ) ? (int) $m['season_id'] : 0 )['mode'] ) {
+		$state['rules']['fminus'] = 1;
+	}
 	$frames = mysn_kind_frames( $m['kind'] );
 	if ( $frames > 1 ) {
 		$state['frames'] = array( 'of' => $frames, 'won' => array( 0, 0 ), 'n' => 1 ); // zápas na viac framov, ďalší frame rozbíja striedavo
@@ -763,7 +767,11 @@ function mysn_rest_conduct( $req ) {
 	$pts      = in_array( $level, array( 'penalty', 'lastwarn' ), true ) ? 4 : 0;
 	$st['conduct'] = $c;
 	if ( $pts ) {
-		$st['rules']['scores'][ 1 - $me ] = (int) $st['rules']['scores'][ 1 - $me ] + $pts;
+		if ( ! empty( $st['rules']['fminus'] ) ) {
+			$st['rules']['scores'][ $me ] = (int) $st['rules']['scores'][ $me ] - $pts; // 0.84.0 vianočný turnaj: mínus previnilcovi
+		} else {
+			$st['rules']['scores'][ 1 - $me ] = (int) $st['rules']['scores'][ 1 - $me ] + $pts;
+		}
 	}
 	if ( 'disq' !== $level ) {
 		mysn_update_match( $m['id'], array( 'state' => wp_json_encode( $st ) ) );

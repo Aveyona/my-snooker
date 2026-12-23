@@ -180,6 +180,7 @@ function mysn_roadmap() {
 /** Denník zmien (najnovšie hore). */
 function mysn_changelog() {
 	return array(
+		array( '0.84.0', '23. 12. 2026', 'Vianočný turnaj (ligové zápasy vo vianočnej sezóne): body za faul sa odpočítajú hráčovi, ktorý faulol (aj do mínusu), súper nedostane nič – platí aj pre faul za čas a trest za nešportové správanie. Rozhodca hlási „Mínus …“. Platí pre zápasy začaté od tejto verzie; tréning, priateľské partie a výzvy podľa oficiálnych pravidiel.' ),
 		array( '0.83.1', '23. 12. 2026', 'Vianočná sezóna: body z frame sa pripisujú vždy aj porazenému (každý hráč si pripíše toľko bodov, koľko nahral). Texty pravidiel, reklamy a tlačidla Vyzvať upravené.' ),
 		array( '0.83.0', '23. 12. 2026', 'Rudo: 75 nových hlášok (balík rudo-snooker) nahradilo staré slovenské repliky pri minutí, faule, bielej v jamke, peknom údere, stovke, konci framu a zápasu (staré sú len vypnuté v Zvukoch, ostatné situácie a angličtina bez zmeny). Nové situácie Pomalá hra (hráč mieri dlho: s časom po 30 s, bez času po 60 s) a Posmešky (občas po faule alebo minutí, cigareta, pivo). Vlastné vety Ruda cez AI a ElevenLabs najmenej 3 a najviac 5 za zápas. Nastavenie „Rudo: aj vulgárne hlášky“ (predvolene zapnuté). Jazyk Ruda pri žrebe predvolene slovenčina pre všetkých.' ),
 		array( '0.82.2', '23. 12. 2026', 'Reklama sa volá Vianočný turnaj (predtým Liga Vianoce) – v televízore v herni aj na obrazovkách štadióna.' ),

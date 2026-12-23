@@ -1887,4 +1887,6 @@ export default {
 	'Vianočná sezóna: každý začína s 0 bodmi a po každom zápase si pripíše body, ktoré nahral – víťaz aj porazený. Vyhráva, kto má najviac bodov.': 'क्रिसमस सीज़न: सभी 0 अंकों से शुरू करते हैं और हर मैच के बाद अपने बनाए अंक जोड़ते हैं – विजेता भी और हारने वाला भी। सबसे अधिक अंक वाला जीतता है।',
 	'Začínaš na 0 bodoch · body, ktoré nahráš, sa ti pripíšu vždy – aj pri prehre': '0 अंकों से शुरुआत · आपके बनाए अंक हमेशा जुड़ते हैं – हारने पर भी',
 	'Ligová partia: obaja si pripíšu body, ktoré nahrali': 'लीग मैच: दोनों खिलाड़ी अपने बनाए अंक जोड़ते हैं',
+	'Body za faul sa odpočítajú hráčovi, ktorý faulol (aj do mínusu). Súper za faul nedostane nič.': 'फ़ाउल के अंक फ़ाउल करने वाले खिलाड़ी से घटाए जाते हैं (शून्य से नीचे भी)। विरोधी को फ़ाउल के लिए कुछ नहीं मिलता।',
+	'Vianočná sezóna: každý začína s 0 bodmi a po každom zápase si pripíše body, ktoré nahral – víťaz aj porazený. Body za faul sa v zápase odpočítajú tomu, kto faulol. Vyhráva, kto má najviac bodov.': 'क्रिसमस सीज़न: सभी 0 अंकों से शुरू करते हैं और हर मैच के बाद अपने बनाए अंक जोड़ते हैं – विजेता भी और हारने वाला भी। फ़ाउल के अंक फ़ाउल करने वाले से घटाए जाते हैं। सबसे अधिक अंक वाला जीतता है।',
 };

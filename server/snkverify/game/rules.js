@@ -186,10 +186,15 @@ export function evaluate(state, shot) {
 
 	let msg = '';
 	if (foul) {
-		s.scores[1 - me] += penalty;
+		// 0.84.0 (Robo): vo vianočnom turnaji (rules.fminus) sa body za faul odpočítajú faulujúcemu (aj do mínusu)
+		if (state.fminus) {
+			s.scores[me] -= penalty;
+		} else {
+			s.scores[1 - me] += penalty;
+		}
 		s.turn = 1 - me;
 		s.brk = 0;
-		msg = _t('Faul: {why} Súper dostáva {pts}.', { why: foul, pts: _pts(penalty) });
+		msg = state.fminus ? _t('Faul: {why} Mínus {pts}.', { why: foul, pts: _pts(penalty) }) : _t('Faul: {why} Súper dostáva {pts}.', { why: foul, pts: _pts(penalty) });
 		if (s.on === 'red' || s.on === 'colour') {
 			s.on = reds > 0 ? 'red' : 'yellow';
 		}
@@ -309,11 +314,15 @@ function evaluateFree(state, shot) {
 	}
 	let msg = '';
 	if (foul) {
-		s.scores[1 - me] += penalty;
+		if (state.fminus) {
+			s.scores[me] -= penalty; // 0.84.0 vianočný turnaj: mínus faulujúcemu
+		} else {
+			s.scores[1 - me] += penalty;
+		}
 		s.turn = 1 - me;
 		s.brk = 0;
 		s.on = onRed ? (reds > 0 ? 'red' : 'yellow') : state.on;
-		msg = _t('Faul: {why} Súper dostáva {pts}.', { why: foul, pts: _pts(penalty) });
+		msg = state.fminus ? _t('Faul: {why} Mínus {pts}.', { why: foul, pts: _pts(penalty) }) : _t('Faul: {why} Súper dostáva {pts}.', { why: foul, pts: _pts(penalty) });
 	} else if (points > 0) {
 		s.scores[me] += points;
 		s.brk += points;

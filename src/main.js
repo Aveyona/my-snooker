@@ -1739,7 +1739,11 @@ export function start(root, config = {}) {
 		}
 		const pts = Math.min(4, Math.max(0, Number(c.pts) || 4));
 		if (m && m.rules && m.rules.scores && !game.spectating && (c.who === 0 || c.who === 1)) {
-			m.rules.scores[1 - c.who] += pts;
+			if (m.rules.fminus) {
+				m.rules.scores[c.who] -= pts; // 0.84.0 vianočný turnaj: mínus previnilcovi
+			} else {
+				m.rules.scores[1 - c.who] += pts;
+			}
 		}
 		refVoice.say(c.level === 'lastwarn' ? 'ref-lastwarn' : 'ref-penalty', 300);
 		if (c.level === 'lastwarn') {
