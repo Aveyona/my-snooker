@@ -857,7 +857,7 @@ export function buildOffice(scene) {
 		g.fillText(d && d.me ? _t('{r}. miesto · {p} b.', { r: d.me.rank, p: d.me.points }) : '', 256, 210);
 		g.fillStyle = '#9fb3d9';
 		g.font = '26px Arial, sans-serif';
-		g.fillText(d && d.me ? _t('V {w} · P {l} · séria {b} · ELO {e}', { w: d.me.wins, l: d.me.losses, b: d.me.best, e: d.me.elo }) : '', 256, 260);
+		g.fillText(d && d.me ? _t('V {w} · P {l} · hier {n} · séria {b} · ELO {e}', { w: d.me.wins, l: d.me.losses, n: (Number(d.me.wins) || 0) + (Number(d.me.losses) || 0), b: d.me.best, e: d.me.elo }) : '', 256, 260);
 		g.restore();
 		nb.t.needsUpdate = true;
 	};
@@ -892,18 +892,24 @@ export function buildOffice(scene) {
 				g.font = (r.me ? 'bold ' : '') + '32px Arial, sans-serif';
 				g.textAlign = 'left';
 				let nm = `${r.rank}. ${r.user.name}`;
-				while (nm.length > 2 && g.measureText(nm).width > 330) {
+				while (nm.length > 2 && g.measureText(nm).width > 255) {
 					nm = nm.slice(0, -1);
 				}
 				g.fillText(nm, x + 16, y);
 				g.textAlign = 'right';
 				g.fillText(String(r.points), x + 462, y);
+				// 0.84.6 (Robo): výhry / prehry a počet hier
+				const w = Number(r.wins) || 0;
+				const l = Number(r.losses) || 0;
+				g.font = '24px Arial, sans-serif';
+				g.fillStyle = r.me ? '#e8c860' : '#9fb3d9';
+				g.fillText(`${w}/${l} · ${w + l}`, x + 395, y);
 			}
 		}
 		g.fillStyle = '#9fb3d9';
 		g.font = '30px Arial, sans-serif';
 		g.textAlign = 'center';
-		g.fillText(d && d.me ? _t('Ty: {r}. miesto v {l}. lige · {p} bodov · výhry {w}, prehry {x}', { r: d.me.rank, l: d.me.league, p: d.me.points, w: d.me.wins, x: d.me.losses }) : _t('Body: víťaz získa, koľko nahral; porazený ich stratí'), 1024, 880);
+		g.fillText(d && d.me ? _t('Ty: {r}. miesto v {l}. lige · {p} bodov · výhry {w}, prehry {x}, hier {n}', { r: d.me.rank, l: d.me.league, p: d.me.points, w: d.me.wins, x: d.me.losses, n: (Number(d.me.wins) || 0) + (Number(d.me.losses) || 0) }) : _t('Body: víťaz získa, koľko nahral; porazený ich stratí'), 1024, 880);
 		res.t.needsUpdate = true;
 		// notebook
 		lastBoards = d;

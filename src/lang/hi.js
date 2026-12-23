@@ -1890,4 +1890,8 @@ export default {
 	'Body za faul sa odpočítajú hráčovi, ktorý faulol (aj do mínusu). Súper za faul nedostane nič.': 'फ़ाउल के अंक फ़ाउल करने वाले खिलाड़ी से घटाए जाते हैं (शून्य से नीचे भी)। विरोधी को फ़ाउल के लिए कुछ नहीं मिलता।',
 	'Vianočná sezóna: každý začína s 0 bodmi a po každom zápase si pripíše body, ktoré nahral – víťaz aj porazený. Body za faul sa v zápase odpočítajú tomu, kto faulol. Vyhráva, kto má najviac bodov.': 'क्रिसमस सीज़न: सभी 0 अंकों से शुरू करते हैं और हर मैच के बाद अपने बनाए अंक जोड़ते हैं – विजेता भी और हारने वाला भी। फ़ाउल के अंक फ़ाउल करने वाले से घटाए जाते हैं। सबसे अधिक अंक वाला जीतता है।',
 	'Keď súper vzdá alebo stratí spojenie, víťaz dostane svoje nahraté body a k tomu 1 bod za každú guľu, ktorá ostala na stole.': 'जब विरोधी हार मान ले या कनेक्शन खो दे, तो विजेता को अपने बनाए अंक और टेबल पर बची हर गेंद के लिए 1 अंक मिलता है।',
+	'Ty: {r}. miesto v {l}. lige · {p} bodov · výhry {w}, prehry {x}, hier {n}': 'आप: लीग {l} में {r}. स्थान · {p} अंक · जीत {w}, हार {x}, खेल {n}',
+	'V {w} · P {l} · hier {n} · séria {b} · ELO {e}': 'जी {w} · हा {l} · खेल {n} · ब्रेक {b} · ELO {e}',
+	'<thead><tr><th>#</th><th>Hráč</th><th>Body</th><th>V / P</th><th>Hry</th><th>Séria</th><th>ELO</th></tr></thead>': '<thead><tr><th>#</th><th>खिलाड़ी</th><th>अंक</th><th>जी / हा</th><th>खेल</th><th>ब्रेक</th><th>ELO</th></tr></thead>',
+	'<td colspan="7">V tejto lige zatiaľ nikto nie je.</td>': '<td colspan="7">इस लीग में अभी कोई नहीं है।</td>',
 };

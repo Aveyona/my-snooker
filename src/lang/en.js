@@ -1908,4 +1908,8 @@ export default {
 	'Body za faul sa odpočítajú hráčovi, ktorý faulol (aj do mínusu). Súper za faul nedostane nič.': 'Foul points are deducted from the player who fouled (even below zero). The opponent gets nothing for a foul.',
 	'Vianočná sezóna: každý začína s 0 bodmi a po každom zápase si pripíše body, ktoré nahral – víťaz aj porazený. Body za faul sa v zápase odpočítajú tomu, kto faulol. Vyhráva, kto má najviac bodov.': 'Christmas season: everyone starts with 0 points and after every match adds the points they scored – winner and loser alike. Foul points are deducted from the player who fouled. Most points wins.',
 	'Keď súper vzdá alebo stratí spojenie, víťaz dostane svoje nahraté body a k tomu 1 bod za každú guľu, ktorá ostala na stole.': 'When the opponent resigns or disconnects, the winner gets the points they scored plus 1 point for every ball left on the table.',
+	'Ty: {r}. miesto v {l}. lige · {p} bodov · výhry {w}, prehry {x}, hier {n}': 'You: {r}. place in league {l} · {p} points · wins {w}, losses {x}, games {n}',
+	'V {w} · P {l} · hier {n} · séria {b} · ELO {e}': 'W {w} · L {l} · games {n} · break {b} · ELO {e}',
+	'<thead><tr><th>#</th><th>Hráč</th><th>Body</th><th>V / P</th><th>Hry</th><th>Séria</th><th>ELO</th></tr></thead>': '<thead><tr><th>#</th><th>Player</th><th>Points</th><th>W / L</th><th>Games</th><th>Break</th><th>ELO</th></tr></thead>',
+	'<td colspan="7">V tejto lige zatiaľ nikto nie je.</td>': '<td colspan="7">Nobody is in this league yet.</td>',
 };

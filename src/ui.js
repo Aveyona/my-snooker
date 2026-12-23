@@ -2354,13 +2354,13 @@ export class UI {
 		B.appendChild(tabs);
 		const rows = (d.leagues && d.leagues[this._leagueTab || 1]) || [];
 		const tb = h('table', 'mysn-lb');
-		tb.innerHTML = _t('<thead><tr><th>#</th><th>Hráč</th><th>Body</th><th>V / P</th><th>Séria</th><th>ELO</th></tr></thead>');
+		tb.innerHTML = _t('<thead><tr><th>#</th><th>Hráč</th><th>Body</th><th>V / P</th><th>Hry</th><th>Séria</th><th>ELO</th></tr></thead>');
 		const body = h('tbody');
 		if (!rows.length) {
-			body.appendChild(h('tr', 'mysn-lb-gap', _t('<td colspan="6">V tejto lige zatiaľ nikto nie je.</td>')));
+			body.appendChild(h('tr', 'mysn-lb-gap', _t('<td colspan="7">V tejto lige zatiaľ nikto nie je.</td>')));
 		}
 		for (const r of rows) {
-			body.appendChild(h('tr', r.me ? 'mysn-lb-me' : '', `<td>${r.rank}.</td><td>${UI.pn(r.user)}</td><td><b>${r.points}</b></td><td>${r.wins} / ${r.losses}</td><td>${r.best}</td><td>${r.elo || ''}</td>`));
+			body.appendChild(h('tr', r.me ? 'mysn-lb-me' : '', `<td>${r.rank}.</td><td>${UI.pn(r.user)}</td><td><b>${r.points}</b></td><td>${r.wins} / ${r.losses}</td><td>${(Number(r.wins) || 0) + (Number(r.losses) || 0)}</td><td>${r.best}</td><td>${r.elo || ''}</td>`));
 		}
 		tb.appendChild(body);
 		B.appendChild(tb);
